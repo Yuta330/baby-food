@@ -151,3 +151,42 @@ describe('appDataReducer / COPY_WEEK', () => {
     expect(next).toBe(state);
   });
 });
+
+describe('appDataReducer / 料理と献立の連動', () => {
+  const at = { weekStartDate: '2026-07-20', date: '2026-07-22', mealIndex: 0 };
+  const recipe = { id: 'r1', name: 'おやき', items: [{ ingredientId: 'a', grams: 10 }] };
+  const entriesOf = (state: AppData) =>
+    state.weekPlans[0].days.find((d) => d.date === at.date)!.meals[0].entries;
+  const withSingles = () =>
+    appDataReducer(emptyState(), {
+      type: 'ADD_ENTRIES',
+      ...at,
+      entries: [
+        { id: 'e1', ingredientId: 'a', grams: 10 },
+        { id: 'e2', ingredientId: 'b', grams: 20 },
+      ],
+    });
+  const grouped = () =>
+    appDataReducer(withSingles(), {
+      type: 'GROUP_ENTRIES_AS_RECIPE',
+      ...at,
+      entryIds: ['e1'],
+      recipe,
+      recipeGroupId: 'g1',
+    });
+
+  it('GROUP_ENTRIES_AS_RECIPEは料理を登録し、指定した食材だけを料理にまとめる', () => {
+    const next = grouped();
+    expect(next.recipes).toEqual([recipe]);
+    expect(entriesOf(next)).toEqual([
+      { id: 'e1', ingredientId: 'a', grams: 10, recipeId: 'r1', recipeGroupId: 'g1', baseGrams: 10 },
+      { id: 'e2', ingredientId: 'b', grams: 20 },
+    ]);
+  });
+
+  it('DELETE_RECIPEはマスタから消した料理の名前を献立に残す', () => {
+    const next = appDataReducer(grouped(), { type: 'DELETE_RECIPE', id: 'r1' });
+    expect(next.recipes).toEqual([]);
+    expect(entriesOf(next).map((e) => e.recipeName)).toEqual(['おやき', undefined]);
+  });
+});

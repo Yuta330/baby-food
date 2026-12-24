@@ -1,6 +1,7 @@
-import type { FoodCategory, Ingredient, WeekPlan } from '../types';
+import type { FoodCategory, Ingredient, Recipe, WeekPlan } from '../types';
 import { FOOD_CATEGORIES } from '../types';
 import { isDateInWeek } from './date';
+import { resolveDishName, splitMealEntries } from './mealDishes';
 
 export interface SummaryRow {
   ingredientId: string;
@@ -43,4 +44,35 @@ export function summarizeWeek(
         (categoryOrder.get(a.category) ?? 0) - (categoryOrder.get(b.category) ?? 0) ||
         a.name.localeCompare(b.name, 'ja'),
     );
+}
+
+export interface DishSummaryRow {
+  key: string;
+  name: string;
+  count: number;
+  dates: string[]; // 登場した日(昇順、重複なし)
+}
+
+/** その週の献立に入っている料理と回数を、回数の多い順にまとめる */
+export function summarizeWeekDishes(
+  weekPlan: WeekPlan | undefined,
+  recipes: Recipe[],
+): DishSummaryRow[] {
+  const recipeMap = new Map(recipes.map((r) => [r.id, r]));
+  const rows = new Map<string, DishSummaryRow>();
+  for (const day of weekPlan?.days ?? []) {
+    for (const meal of day.meals) {
+      for (const dish of splitMealEntries(meal.entries).dishes) {
+        const name = resolveDishName(dish, recipeMap);
+        const key = dish.recipeId ?? name;
+        const row = rows.get(key) ?? { key, name, count: 0, dates: [] };
+        row.count += 1;
+        if (!row.dates.includes(day.date)) row.dates.push(day.date);
+        rows.set(key, row);
+      }
+    }
+  }
+  return [...rows.values()].sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ja'),
+  );
 }

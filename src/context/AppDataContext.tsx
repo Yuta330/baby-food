@@ -33,6 +33,15 @@ export type Action =
   | { type: 'UPDATE_RECIPE'; recipe: Recipe }
   | { type: 'DELETE_RECIPE'; id: string }
   | {
+      type: 'GROUP_ENTRIES_AS_RECIPE';
+      weekStartDate: string;
+      date: string;
+      mealIndex: number;
+      entryIds: string[];
+      recipe: Recipe;
+      recipeGroupId: string;
+    }
+  | {
       type: 'DELETE_RECIPE_GROUP';
       weekStartDate: string;
       date: string;
@@ -89,6 +98,23 @@ function withWeekPlan(
   return existing
     ? weekPlans.map((w) => (w.weekStartDate === weekStartDate ? updated : w))
     : [...weekPlans, updated];
+}
+
+/** 料理マスタから消える料理の名前を献立側に残し、過去に何を食べたかを追えるようにする */
+function keepRecipeNameInPlans(weekPlans: WeekPlan[], recipe: Recipe | undefined): WeekPlan[] {
+  if (!recipe) return weekPlans;
+  return weekPlans.map((week) => ({
+    ...week,
+    days: week.days.map((day) => ({
+      ...day,
+      meals: day.meals.map((meal) => ({
+        ...meal,
+        entries: meal.entries.map((e) =>
+          e.recipeId === recipe.id ? { ...e, recipeName: recipe.name } : e,
+        ),
+      })),
+    })),
+  }));
 }
 
 export function appDataReducer(state: AppData, action: Action): AppData {
@@ -177,7 +203,36 @@ export function appDataReducer(state: AppData, action: Action): AppData {
         recipes: state.recipes.map((r) => (r.id === action.recipe.id ? action.recipe : r)),
       };
     case 'DELETE_RECIPE':
-      return { ...state, recipes: state.recipes.filter((r) => r.id !== action.id) };
+      return {
+        ...state,
+        weekPlans: keepRecipeNameInPlans(
+          state.weekPlans,
+          state.recipes.find((r) => r.id === action.id),
+        ),
+        recipes: state.recipes.filter((r) => r.id !== action.id),
+      };
+    case 'GROUP_ENTRIES_AS_RECIPE':
+      return {
+        ...state,
+        recipes: [...state.recipes, action.recipe],
+        weekPlans: withWeekPlan(state.weekPlans, action.weekStartDate, (weekPlan) =>
+          updateDay(weekPlan, action.date, (day) =>
+            updateMealAt(day, action.mealIndex, (meal) => ({
+              ...meal,
+              entries: meal.entries.map((e) =>
+                action.entryIds.includes(e.id)
+                  ? {
+                      ...e,
+                      recipeId: action.recipe.id,
+                      recipeGroupId: action.recipeGroupId,
+                      baseGrams: e.grams,
+                    }
+                  : e,
+              ),
+            })),
+          ),
+        ),
+      };
     case 'DELETE_RECIPE_GROUP':
       return {
         ...state,
@@ -358,6 +413,13 @@ interface AppDataContextValue {
   addRecipe: (recipe: Recipe) => void;
   updateRecipe: (recipe: Recipe) => void;
   deleteRecipe: (id: string) => void;
+  groupEntriesAsRecipe: (
+    weekStartDate: string,
+    date: string,
+    mealIndex: number,
+    entryIds: string[],
+    recipe: Recipe,
+  ) => void;
   deleteRecipeGroup: (
     weekStartDate: string,
     date: string,
@@ -404,6 +466,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     addRecipe: (recipe) => dispatch({ type: 'ADD_RECIPE', recipe }),
     updateRecipe: (recipe) => dispatch({ type: 'UPDATE_RECIPE', recipe }),
     deleteRecipe: (id) => dispatch({ type: 'DELETE_RECIPE', id }),
+    groupEntriesAsRecipe: (weekStartDate, date, mealIndex, entryIds, recipe) =>
+      dispatch({
+        type: 'GROUP_ENTRIES_AS_RECIPE',
+        weekStartDate,
+        date,
+        mealIndex,
+        entryIds,
+        recipe,
+        recipeGroupId: createId(),
+      }),
     deleteRecipeGroup: (weekStartDate, date, mealIndex, recipeGroupId) =>
       dispatch({ type: 'DELETE_RECIPE_GROUP', weekStartDate, date, mealIndex, recipeGroupId }),
     rescaleRecipeGroup: (weekStartDate, date, mealIndex, recipeGroupId, multiplier) =>

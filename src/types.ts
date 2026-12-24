@@ -23,6 +23,7 @@ export interface PlanEntry {
   ingredientId: string;
   grams: number;
   recipeId?: string; // 由来した料理マスタのid(マスタ削除後も保持。表示解決用)
+  recipeName?: string; // 料理マスタの削除時に残す料理名(マスタに料理がある間は未設定)
   recipeGroupId?: string; // 同じ「料理として追加」操作でまとめて追加されたエントリを束ねるid
   baseGrams?: number; // 倍率再調整の基準となる、追加時点(倍率適用前)のグラム数スナップショット
 }
