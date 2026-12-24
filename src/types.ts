@@ -21,22 +21,19 @@ export interface Ingredient {
   firstTriedDate?: string; // 'YYYY-MM-DD'、初めて食べた日(未設定可)
   minAgeMonths?: number; // 推奨開始月齢。未設定なら月齢制限なし
   prohibited?: boolean; // true: minAgeMonths未満は入力不可(禁止食材)。false/未設定は非推奨のみ(入力は可)
-  defaultGrams?: number; // 入力画面の既定グラム数(未設定なら規定値なし)
 }
 
 export interface PlanEntry {
   id: string;
   ingredientId: string;
-  grams: number;
+  grams?: number; // 量を残したいときだけ入力する(未設定可)
   recipeId?: string; // 由来した料理マスタのid(マスタ削除後も保持。表示解決用)
   recipeName?: string; // 料理マスタの削除時に残す料理名(マスタに料理がある間は未設定)
   recipeGroupId?: string; // 同じ「料理として追加」操作でまとめて追加されたエントリを束ねるid
-  baseGrams?: number; // 倍率再調整の基準となる、追加時点(倍率適用前)のグラム数スナップショット
 }
 
 export interface RecipeItem {
   ingredientId: string;
-  grams: number;
 }
 
 export interface Recipe {

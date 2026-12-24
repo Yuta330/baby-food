@@ -7,7 +7,8 @@ export interface SummaryRow {
   ingredientId: string;
   name: string;
   category: FoodCategory;
-  grams: number;
+  count: number; // 入っている食事の数
+  dates: string[]; // 登場する日(昇順、重複なし)
   isFirstThisWeek: boolean;
 }
 
@@ -17,11 +18,15 @@ export function summarizeWeek(
   ingredients: Ingredient[],
   effectiveDates: Map<string, string>,
 ): SummaryRow[] {
-  const totals = new Map<string, number>();
+  const totals = new Map<string, { count: number; dates: string[] }>();
   for (const day of weekPlan?.days ?? []) {
     for (const meal of day.meals) {
-      for (const entry of meal.entries) {
-        totals.set(entry.ingredientId, (totals.get(entry.ingredientId) ?? 0) + entry.grams);
+      // 1食の中で複数の料理に入っていても1回と数える
+      for (const id of new Set(meal.entries.map((e) => e.ingredientId))) {
+        const total = totals.get(id) ?? { count: 0, dates: [] };
+        total.count += 1;
+        if (!total.dates.includes(day.date)) total.dates.push(day.date);
+        totals.set(id, total);
       }
     }
   }
@@ -29,13 +34,13 @@ export function summarizeWeek(
   const categoryOrder = new Map(FOOD_CATEGORIES.map((c, i) => [c, i]));
 
   return [...totals.entries()]
-    .map(([ingredientId, grams]) => {
+    .map(([ingredientId, total]) => {
       const ing = ingredients.find((i) => i.id === ingredientId);
       return {
         ingredientId,
         name: ing?.name ?? '(削除された食材)',
         category: ing?.category ?? '緑',
-        grams,
+        ...total,
         isFirstThisWeek: isDateInWeek(effectiveDates.get(ingredientId), weekStartDate),
       };
     })

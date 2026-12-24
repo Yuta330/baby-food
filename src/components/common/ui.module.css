@@ -110,6 +110,17 @@
   font-weight: 400;
 }
 
+/* iOSのSafariは日付入力欄を標準の見た目のままにするとwidthが効かず、枠からはみ出す */
+.input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* 上の指定で中央寄せになる日付を、他の入力欄と同じ左寄せに戻す */
+.input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 .badge {
   flex: none;
   padding: 1px 7px;

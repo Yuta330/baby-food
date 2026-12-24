@@ -7,12 +7,16 @@ export interface RecipeUsage {
   lastDate: string; // 'YYYY-MM-DD'
 }
 
-/** 料理ごとの食べた回数と最後に食べた日。today以前の献立だけを数える */
-export function getRecipeUsageMap(weekPlans: WeekPlan[], today: string): Map<string, RecipeUsage> {
+/** 料理ごとの食べた回数と最後に食べた日。from〜untilの献立だけを数える */
+export function getRecipeUsageMap(
+  weekPlans: WeekPlan[],
+  until: string,
+  from = '',
+): Map<string, RecipeUsage> {
   const usage = new Map<string, RecipeUsage>();
   for (const week of weekPlans) {
     for (const day of week.days) {
-      if (day.date > today) continue;
+      if (day.date > until || day.date < from) continue;
       for (const meal of day.meals) {
         for (const { recipeId } of splitMealEntries(meal.entries).groups) {
           if (!recipeId) continue;
@@ -54,26 +58,36 @@ export function getRecipeCautions(
   return cautions;
 }
 
-/** 料理名か食材名に検索語を含む料理を、最近食べた順(未使用は末尾で元の順)に返す */
+/** 検索用に全角半角・大文字小文字・ひらがなカタカナの違いをなくす */
+export function normalizeText(text: string): string {
+  return text
+    .trim()
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
+
+/** 料理名か食材名に検索語を含む料理を、usageの回数が多い順、最近の順(未使用は末尾で元の順)に返す */
 export function searchRecipes(
   recipes: Recipe[],
   query: string,
   ingredientMap: Map<string, Ingredient>,
   usage: Map<string, RecipeUsage>,
 ): Recipe[] {
-  const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
-  const keyword = normalize(query.trim());
-  const lastDate = (recipe: Recipe) => usage.get(recipe.id)?.lastDate ?? '';
+  const keyword = normalizeText(query);
   return recipes
     .filter(
       (recipe) =>
-        normalize(recipe.name).includes(keyword) ||
+        normalizeText(recipe.name).includes(keyword) ||
         recipe.items.some((item) =>
-          normalize(ingredientMap.get(item.ingredientId)?.name ?? '').includes(keyword),
+          normalizeText(ingredientMap.get(item.ingredientId)?.name ?? '').includes(keyword),
         ),
     )
     .sort((a, b) => {
-      const [dateA, dateB] = [lastDate(a), lastDate(b)];
+      const [usageA, usageB] = [usage.get(a.id), usage.get(b.id)];
+      const byCount = (usageB?.count ?? 0) - (usageA?.count ?? 0);
+      if (byCount !== 0) return byCount;
+      const [dateA, dateB] = [usageA?.lastDate ?? '', usageB?.lastDate ?? ''];
       return dateA === dateB ? 0 : dateA < dateB ? 1 : -1;
     });
 }

@@ -14,6 +14,7 @@ import { CategoryDot, CategoryPip } from '../common/CategoryMark';
 import { Icon } from '../common/Icon';
 import { EntryDialog } from './EntryDialog';
 import { GroupEntriesDialog } from './GroupEntriesDialog';
+import { MealDialog } from './MealDialog';
 import { RecipeGroupDialog } from './RecipeGroupDialog';
 import styles from './PlannerGrid.module.css';
 import ui from '../common/ui.module.css';
@@ -31,6 +32,7 @@ interface Props {
 }
 
 type OpenDialog =
+  | { type: 'meal'; mealIndex: number }
   // recipeGroupId付きは料理の内訳の編集。閉じると料理のダイアログに戻る
   | { type: 'entry'; mealIndex: number; entryId?: string; recipeGroupId?: string }
   | { type: 'group'; mealIndex: number; recipeGroupId: string }
@@ -83,12 +85,7 @@ export function DayCard({
             setDialog({ type: 'group', mealIndex, recipeGroupId: group.recipeGroupId })
           }
         >
-          <span className={styles.dishHeader}>
-            <span className={styles.dishName}>{name}</span>
-            <span className={styles.grams}>
-              {group.entries.reduce((sum, e) => sum + e.grams, 0)}g
-            </span>
-          </span>
+          <span className={styles.dishName}>{name}</span>
           <span className={styles.dishItems}>
             {sortByCategory(group.entries, ingredientMap).map((entry) => (
               <Fragment key={entry.id}>
@@ -117,7 +114,6 @@ export function DayCard({
           {getEntryName(entry)}
         </span>
         {isFirstThisWeek(entry) && firstMark}
-        <span className={styles.grams}>{entry.grams}g</span>
       </button>
     </li>
   );
@@ -159,11 +155,11 @@ export function DayCard({
             <button
               type="button"
               className={styles.add}
-              aria-label={`${formatMonthDay(date)} ${MEAL_LABELS[mealIndex]}に追加`}
-              onClick={() => setDialog({ type: 'entry', mealIndex })}
+              aria-label={`${formatMonthDay(date)} ${MEAL_LABELS[mealIndex]}に${entries.length > 0 ? '追加・変更' : '献立を入れる'}`}
+              onClick={() => setDialog({ type: 'meal', mealIndex })}
             >
               <Icon name="plus" size={13} />
-              追加
+              {entries.length > 0 ? '追加・変更' : '献立を入れる'}
             </button>
             {singles.length >= 2 && (
               <button
@@ -179,15 +175,24 @@ export function DayCard({
         );
       })}
 
+      {dialog?.type === 'meal' && (
+        <MealDialog
+          weekStartDate={weekStartDate}
+          date={date}
+          mealIndex={dialog.mealIndex}
+          entries={dialogEntries}
+          ingredientMap={ingredientMap}
+          effectiveDates={effectiveDates}
+          onClose={closeDialog}
+        />
+      )}
       {dialog?.type === 'entry' && (
         <EntryDialog
           weekStartDate={weekStartDate}
           date={date}
-          today={today}
           mealIndex={dialog.mealIndex}
           mealEntries={dialogEntries}
           ingredientMap={ingredientMap}
-          effectiveDates={effectiveDates}
           initial={dialogEntries.find((e) => e.id === dialog.entryId)}
           group={dialogGroup}
           onClose={() =>

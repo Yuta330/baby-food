@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Ingredient, PlanEntry, Recipe } from '../../src/types';
 import {
+  copyMealEntries,
   getEntryCategory,
+  getMealEntries,
   resolveRecipeName,
   sortByCategory,
   splitMealEntries,
-  toBaseGrams,
 } from '../../src/utils/mealEntries';
 
 const ingredientMap = new Map<string, Ingredient>([
@@ -70,12 +71,55 @@ describe('resolveRecipeName', () => {
   });
 });
 
-describe('toBaseGrams', () => {
-  it('2倍の量にした料理に足す食材は、半分の値を基準にする', () => {
-    expect(toBaseGrams([{ ...entry('1', 'kome'), grams: 40, baseGrams: 20 }], 10)).toBe(5);
+describe('getMealEntries', () => {
+  it('指定した日と食事の中身を返し、なければ空を返す', () => {
+    const entries = [entry('1', 'kome')];
+    const weekPlans = [
+      { weekStartDate: '2026-07-20', days: [{ date: '2026-07-21', meals: [{ id: 'm', entries }] }] },
+    ];
+    expect(getMealEntries(weekPlans, '2026-07-21', 0)).toEqual(entries);
+    expect(getMealEntries(weekPlans, '2026-07-21', 1)).toEqual([]);
+    expect(getMealEntries(weekPlans, '2026-07-14', 0)).toEqual([]);
+  });
+});
+
+describe('copyMealEntries', () => {
+  const source = [
+    entry('1', 'kome', 'g1'),
+    entry('2', 'tofu', 'g1'),
+    entry('3', 'ninjin'),
+  ];
+
+  it('料理のまとまりを保ったまま、idとrecipeGroupIdを振り直す', () => {
+    const copied = copyMealEntries(source, [], ingredientMap, null);
+    expect(copied.map((e) => e.ingredientId)).toEqual(['kome', 'tofu', 'ninjin']);
+    expect(copied[0].recipeId).toBe('recipe-of-g1');
+    expect(copied[0].recipeGroupId).toBe(copied[1].recipeGroupId);
+    expect(copied[0].recipeGroupId).not.toBe('g1');
+    expect(copied[2].recipeGroupId).toBeUndefined();
+    expect(new Set([...source, ...copied].map((e) => e.id)).size).toBe(6);
   });
 
-  it('基準が求められないときは入力値をそのまま使う', () => {
-    expect(toBaseGrams([], 10)).toBe(10);
+  it('コピー先にすでにある料理と食材は重複させない', () => {
+    const dish = { ...entry('9', 'kome', 'g9'), recipeId: 'recipe-of-g1' };
+    expect(copyMealEntries(source, [dish], ingredientMap, null).map((e) => e.ingredientId)).toEqual([
+      'ninjin',
+    ]);
+    const once = copyMealEntries(source, [], ingredientMap, null);
+    expect(copyMealEntries(source, once, ingredientMap, null)).toEqual([]);
+  });
+
+  it('月齢的に禁止の食材はコピーしない', () => {
+    const honey: Ingredient = {
+      id: 'honey',
+      name: 'はちみつ',
+      category: '緑',
+      minAgeMonths: 12,
+      prohibited: true,
+    };
+    const map = new Map([...ingredientMap, ['honey', honey] as const]);
+    const withHoney = [entry('1', 'kome'), entry('2', 'honey')];
+    expect(copyMealEntries(withHoney, [], map, 11).map((e) => e.ingredientId)).toEqual(['kome']);
+    expect(copyMealEntries(withHoney, [], map, 12)).toHaveLength(2);
   });
 });

@@ -63,7 +63,7 @@ export function GroupEntriesDialog({
             {
               id: createId(),
               name: name.trim(),
-              items: checked.map(({ ingredientId, grams }) => ({ ingredientId, grams })),
+              items: checked.map(({ ingredientId }) => ({ ingredientId })),
             },
           );
           toast(`${name.trim()}を登録しました`);
@@ -91,7 +91,6 @@ export function GroupEntriesDialog({
                 />
                 <CategoryDot category={getEntryCategory(entry, ingredientMap)} />
                 {ingredientMap.get(entry.ingredientId)?.name}
-                <span className={styles.itemGrams}>{entry.grams}g</span>
               </label>
             </li>
           ))}

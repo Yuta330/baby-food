@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { FoodCategory, Ingredient } from '../../types';
 import { FOOD_CATEGORIES } from '../../types';
 import { Dialog, DialogFooter } from '../common/Dialog';
-import { GramsStepper } from '../common/GramsStepper';
 import { Segmented } from '../common/Segmented';
 import styles from './IngredientForm.module.css';
 import ui from '../common/ui.module.css';
@@ -15,7 +14,6 @@ interface Props {
     firstTriedDate?: string,
     minAgeMonths?: number,
     prohibited?: boolean,
-    defaultGrams?: number,
   ) => void;
   onCancel: () => void;
 }
@@ -26,7 +24,6 @@ export function IngredientForm({ initial, onSave, onCancel }: Props) {
   const [firstTriedDate, setFirstTriedDate] = useState(initial?.firstTriedDate ?? '');
   const [minAgeMonths, setMinAgeMonths] = useState(initial?.minAgeMonths?.toString() ?? '');
   const [prohibited, setProhibited] = useState(initial?.prohibited ?? false);
-  const [defaultGrams, setDefaultGrams] = useState<number | undefined>(initial?.defaultGrams);
 
   const isValid = name.trim().length > 0;
 
@@ -43,7 +40,6 @@ export function IngredientForm({ initial, onSave, onCancel }: Props) {
             firstTriedDate || undefined,
             minAgeMonths ? Number(minAgeMonths) : undefined,
             minAgeMonths ? prohibited : false,
-            defaultGrams,
           );
         }}
       >
@@ -99,10 +95,6 @@ export function IngredientForm({ initial, onSave, onCancel }: Props) {
           />
           その月齢までは禁止(記録も不可)
         </label>
-        <div className={styles.gramsField}>
-          既定のグラム数
-          <GramsStepper label="既定のグラム数" value={defaultGrams} onChange={setDefaultGrams} />
-        </div>
         <DialogFooter>
           <button type="button" className={ui.button} onClick={onCancel}>
             キャンセル

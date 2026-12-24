@@ -104,18 +104,8 @@
   }
 }
 
-.dishHeader {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.dishHeader .grams {
-  font-size: 12px;
-}
-
 .dishName {
-  min-width: 0;
+  display: block;
   overflow-wrap: anywhere;
   font-weight: 600;
   line-height: 1.4;
@@ -150,12 +140,6 @@
 .first {
   composes: badgeFirst from '../common/ui.module.css';
   padding: 0 3px;
-}
-
-.grams {
-  margin-left: auto;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .add {
@@ -220,8 +204,7 @@
     font-size: 16px;
   }
 
-  .dishItems,
-  .dishHeader .grams {
+  .dishItems {
     font-size: 13px;
   }
 }

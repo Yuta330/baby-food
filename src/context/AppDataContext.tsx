@@ -48,14 +48,6 @@ export type Action =
       mealIndex: number;
       recipeGroupId: string;
     }
-  | {
-      type: 'RESCALE_RECIPE_GROUP';
-      weekStartDate: string;
-      date: string;
-      mealIndex: number;
-      recipeGroupId: string;
-      multiplier: number;
-    }
   | { type: 'REPLACE_ALL'; data: AppData };
 
 function createEmptyMeal(): Meal {
@@ -225,7 +217,6 @@ export function appDataReducer(state: AppData, action: Action): AppData {
                       ...e,
                       recipeId: action.recipe.id,
                       recipeGroupId: action.recipeGroupId,
-                      baseGrams: e.grams,
                     }
                   : e,
               ),
@@ -241,22 +232,6 @@ export function appDataReducer(state: AppData, action: Action): AppData {
             updateMealAt(day, action.mealIndex, (meal) => ({
               ...meal,
               entries: meal.entries.filter((e) => e.recipeGroupId !== action.recipeGroupId),
-            })),
-          ),
-        ),
-      };
-    case 'RESCALE_RECIPE_GROUP':
-      return {
-        ...state,
-        weekPlans: withWeekPlan(state.weekPlans, action.weekStartDate, (weekPlan) =>
-          updateDay(weekPlan, action.date, (day) =>
-            updateMealAt(day, action.mealIndex, (meal) => ({
-              ...meal,
-              entries: meal.entries.map((e) =>
-                e.recipeGroupId === action.recipeGroupId
-                  ? { ...e, grams: Math.max(1, Math.round((e.baseGrams ?? e.grams) * action.multiplier)) }
-                  : e,
-              ),
             })),
           ),
         ),
@@ -426,13 +401,6 @@ interface AppDataContextValue {
     mealIndex: number,
     recipeGroupId: string,
   ) => void;
-  rescaleRecipeGroup: (
-    weekStartDate: string,
-    date: string,
-    mealIndex: number,
-    recipeGroupId: string,
-    multiplier: number,
-  ) => void;
   replaceAllData: (data: AppData) => void;
   getWeekPlan: (weekStartDate: string) => WeekPlan | undefined;
 }
@@ -478,15 +446,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       }),
     deleteRecipeGroup: (weekStartDate, date, mealIndex, recipeGroupId) =>
       dispatch({ type: 'DELETE_RECIPE_GROUP', weekStartDate, date, mealIndex, recipeGroupId }),
-    rescaleRecipeGroup: (weekStartDate, date, mealIndex, recipeGroupId, multiplier) =>
-      dispatch({
-        type: 'RESCALE_RECIPE_GROUP',
-        weekStartDate,
-        date,
-        mealIndex,
-        recipeGroupId,
-        multiplier,
-      }),
     replaceAllData: (data) => dispatch({ type: 'REPLACE_ALL', data }),
     getWeekPlan: (weekStartDate) => state.weekPlans.find((w) => w.weekStartDate === weekStartDate),
   };

@@ -30,12 +30,7 @@ export function RecipeList({ recipes, ingredients, usage, onEdit, onDelete }: Pr
     <ul className={ui.columns}>
       {recipes.map((recipe) => (
         <li key={recipe.id} className={`${ui.card} ${styles.card}`}>
-          <div className={styles.header}>
-            <h2 className={styles.name}>{recipe.name}</h2>
-            <span className={styles.total}>
-              合計 {recipe.items.reduce((sum, item) => sum + item.grams, 0)}g
-            </span>
-          </div>
+          <h2 className={styles.name}>{recipe.name}</h2>
           <p className={styles.usage}>{formatUsage(usage.get(recipe.id))}</p>
           <ul className={styles.items}>
             {recipe.items.map((item, index) => {
@@ -44,7 +39,6 @@ export function RecipeList({ recipes, ingredients, usage, onEdit, onDelete }: Pr
                 <li key={index} className={styles.item}>
                   <CategoryDot category={ingredient?.category ?? '緑'} />
                   {ingredient?.name ?? '(削除された食材)'}
-                  <span className={styles.grams}>{item.grams}g</span>
                 </li>
               );
             })}

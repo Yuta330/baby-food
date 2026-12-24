@@ -89,57 +89,6 @@ describe('appDataReducer / UPDATE_ENTRY・DELETE_ENTRY', () => {
   });
 });
 
-describe('appDataReducer / RESCALE_RECIPE_GROUP', () => {
-  function stateWithRecipeGroup(grams: number, baseGrams?: number): AppData {
-    return appDataReducer(emptyState(), {
-      type: 'ADD_ENTRY',
-      weekStartDate: '2026-07-20',
-      date: '2026-07-22',
-      mealIndex: 0,
-      entry: { id: 'e1', ingredientId: 'a', grams, baseGrams, recipeGroupId: 'g1' },
-    });
-  }
-
-  it('baseGramsがあればbaseGramsを基準に再計算する', () => {
-    const next = appDataReducer(stateWithRecipeGroup(40, 20), {
-      type: 'RESCALE_RECIPE_GROUP',
-      weekStartDate: '2026-07-20',
-      date: '2026-07-22',
-      mealIndex: 0,
-      recipeGroupId: 'g1',
-      multiplier: 2,
-    });
-    const entry = next.weekPlans[0].days.find((d) => d.date === '2026-07-22')?.meals[0].entries[0];
-    expect(entry?.grams).toBe(40);
-  });
-
-  it('baseGrams未設定ならgramsをフォールバックとして使う', () => {
-    const next = appDataReducer(stateWithRecipeGroup(20), {
-      type: 'RESCALE_RECIPE_GROUP',
-      weekStartDate: '2026-07-20',
-      date: '2026-07-22',
-      mealIndex: 0,
-      recipeGroupId: 'g1',
-      multiplier: 0.5,
-    });
-    const entry = next.weekPlans[0].days.find((d) => d.date === '2026-07-22')?.meals[0].entries[0];
-    expect(entry?.grams).toBe(10);
-  });
-
-  it('計算結果が1未満になっても最低1にクランプする', () => {
-    const next = appDataReducer(stateWithRecipeGroup(1, 1), {
-      type: 'RESCALE_RECIPE_GROUP',
-      weekStartDate: '2026-07-20',
-      date: '2026-07-22',
-      mealIndex: 0,
-      recipeGroupId: 'g1',
-      multiplier: 0.1,
-    });
-    const entry = next.weekPlans[0].days.find((d) => d.date === '2026-07-22')?.meals[0].entries[0];
-    expect(entry?.grams).toBe(1);
-  });
-});
-
 describe('appDataReducer / COPY_WEEK', () => {
   it('コピー元の週が存在しない場合はstateを変更しない(no-op)', () => {
     const state = emptyState();
@@ -154,7 +103,7 @@ describe('appDataReducer / COPY_WEEK', () => {
 
 describe('appDataReducer / 料理と献立の連動', () => {
   const at = { weekStartDate: '2026-07-20', date: '2026-07-22', mealIndex: 0 };
-  const recipe = { id: 'r1', name: 'おやき', items: [{ ingredientId: 'a', grams: 10 }] };
+  const recipe = { id: 'r1', name: 'おやき', items: [{ ingredientId: 'a' }] };
   const entriesOf = (state: AppData) =>
     state.weekPlans[0].days.find((d) => d.date === at.date)!.meals[0].entries;
   const withSingles = () =>
@@ -179,7 +128,7 @@ describe('appDataReducer / 料理と献立の連動', () => {
     const next = grouped();
     expect(next.recipes).toEqual([recipe]);
     expect(entriesOf(next)).toEqual([
-      { id: 'e1', ingredientId: 'a', grams: 10, recipeId: 'r1', recipeGroupId: 'g1', baseGrams: 10 },
+      { id: 'e1', ingredientId: 'a', grams: 10, recipeId: 'r1', recipeGroupId: 'g1' },
       { id: 'e2', ingredientId: 'b', grams: 20 },
     ]);
   });

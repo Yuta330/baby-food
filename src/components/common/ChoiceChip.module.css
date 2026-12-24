@@ -1,0 +1,53 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.note {
+  flex: 0 1 auto;
+  white-space: normal;
+}
+
+.group {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.group > :first-child {
+  margin-top: 9px;
+}
+
+@media (max-width: 767px) {
+  .chip {
+    min-height: 44px;
+    border-radius: 22px;
+  }
+
+  .group > :first-child {
+    margin-top: 10px;
+  }
+}

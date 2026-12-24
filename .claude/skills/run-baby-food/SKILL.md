@@ -146,7 +146,7 @@ driver as above. Full verification is `npm run build` (type-check) + `npm run li
   `babyFoodApp.v2` payload) rather than assuming prior runs left anything behind.
 - **CSS Modules class names are hashed, so `.popover`/`.stepper`/etc. selectors from the source
   `.module.css` files never match in the rendered DOM.** Use text/role-based selectors
-  (`button:has-text("保存")`, `label:has-text("既定のグラム数") button >> nth=0`) instead of
+  (`button:has-text("保存")`, `dialog button:has-text("完了")`) instead of
   guessing at a component's CSS Modules class name.
 - **`fill` on a `<select>` throws "Element is not an `<input>`..."** — use the `select` command
   (added for this reason) instead, which calls Playwright's `selectOption({ label })`.
