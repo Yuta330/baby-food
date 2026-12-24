@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AppDataProvider } from './context/AppDataContext';
+import { ToastProvider } from './components/common/Toast';
 import { NavBar } from './components/layout/NavBar';
 import { WeekPlannerPage } from './components/planner/WeekPlannerPage';
 import { IngredientMasterPage } from './components/ingredients/IngredientMasterPage';
@@ -19,25 +20,27 @@ function App() {
 
   return (
     <AppDataProvider>
-      <NavBar current={tab} onChange={setTab} />
-      {tab === 'planner' && (
-        <WeekPlannerPage
-          weekStartDate={weekStartDate}
-          onWeekChange={setWeekStartDate}
-          today={today}
-          todayWeekStart={todayWeekStart}
-        />
-      )}
-      {tab === 'ingredients' && <IngredientMasterPage />}
-      {tab === 'recipes' && <RecipeMasterPage />}
-      {tab === 'summary' && (
-        <WeekSummaryPage
-          weekStartDate={weekStartDate}
-          onWeekChange={setWeekStartDate}
-          todayWeekStart={todayWeekStart}
-        />
-      )}
-      {tab === 'settings' && <SettingsPage />}
+      <ToastProvider>
+        <NavBar current={tab} onChange={setTab} today={today} />
+        {tab === 'planner' && (
+          <WeekPlannerPage
+            weekStartDate={weekStartDate}
+            onWeekChange={setWeekStartDate}
+            today={today}
+            todayWeekStart={todayWeekStart}
+          />
+        )}
+        {tab === 'ingredients' && <IngredientMasterPage />}
+        {tab === 'recipes' && <RecipeMasterPage />}
+        {tab === 'summary' && (
+          <WeekSummaryPage
+            weekStartDate={weekStartDate}
+            onWeekChange={setWeekStartDate}
+            todayWeekStart={todayWeekStart}
+          />
+        )}
+        {tab === 'settings' && <SettingsPage today={today} />}
+      </ToastProvider>
     </AppDataProvider>
   );
 }

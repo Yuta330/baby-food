@@ -1,5 +1,5 @@
-import type { FoodCategory, Ingredient } from '../../types';
-import { FOOD_CATEGORIES, FOOD_CATEGORY_LABEL } from '../../types';
+import type { Ingredient } from '../../types';
+import { FOOD_CATEGORIES } from '../../types';
 import { formatYmd } from '../../utils/date';
 import { hasNoPastRecord } from '../../utils/ingredientHistory';
 import {
@@ -8,7 +8,10 @@ import {
   type RecommendationFilter,
 } from '../../utils/ingredientFilter';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
+import { CategorySection } from '../common/CategorySection';
+import { Icon } from '../common/Icon';
 import styles from './IngredientList.module.css';
+import ui from '../common/ui.module.css';
 
 interface Props {
   ingredients: Ingredient[];
@@ -21,11 +24,17 @@ interface Props {
   onDelete: (ingredient: Ingredient) => void;
 }
 
-const CATEGORY_CLASS: Record<FoodCategory, string> = {
-  赤: styles.red,
-  黄: styles.yellow,
-  緑: styles.green,
-};
+/** 初めて食べた日の説明。自動推定(プランからの算出)と未来の予定は区別して見せる */
+function describeRecord(
+  effectiveDate: string | undefined,
+  hasNoRecord: boolean,
+  isAutoEstimate: boolean,
+): string {
+  if (!effectiveDate) return 'まだ食べていません';
+  const date = formatYmd(effectiveDate);
+  if (hasNoRecord) return `まだ・${date} に予定`;
+  return `${isAutoEstimate ? '推定 ' : ''}${date} にはじめて`;
+}
 
 export function IngredientList({
   ingredients,
@@ -38,7 +47,7 @@ export function IngredientList({
   onDelete,
 }: Props) {
   return (
-    <div className={styles.groups}>
+    <div className={ui.columns}>
       {FOOD_CATEGORIES.map((category) => {
         const categoryItems = ingredients.filter((i) => i.category === category);
         const enriched = categoryItems.map((ingredient) => {
@@ -58,52 +67,52 @@ export function IngredientList({
           }),
         );
         return (
-          <section key={category} className={styles.group}>
-            <h3 className={CATEGORY_CLASS[category]}>{FOOD_CATEGORY_LABEL[category]}</h3>
+          <CategorySection key={category} category={category}>
             {categoryItems.length === 0 ? (
               <p className={styles.empty}>食材がありません</p>
             ) : items.length === 0 ? (
-              <p className={styles.empty}>フィルタ条件に一致する食材がありません</p>
+              <p className={styles.empty}>条件に合う食材がありません</p>
             ) : (
-              <ul className={styles.list}>
-                {items.map(({ ingredient, effectiveDate, isAutoEstimate, status, hasNoRecord }) => {
-                  return (
-                    <li key={ingredient.id} className={styles.item}>
-                      <span className={styles.name}>
-                        {ingredient.name}
-                        {effectiveDate && (
-                          <span className={styles.estimate}>
-                            ({isAutoEstimate ? `推定 ${formatYmd(effectiveDate)}` : formatYmd(effectiveDate)})
-                          </span>
-                        )}
-                        {hasNoRecord && (
-                          <span className={styles.unexperiencedBadge}>まだ</span>
-                        )}
+              <ul>
+                {items.map(({ ingredient, effectiveDate, isAutoEstimate, status, hasNoRecord }) => (
+                  <li key={ingredient.id} className={styles.item}>
+                    <div className={styles.info}>
+                      <div className={styles.nameRow}>
+                        <span className={styles.name}>{ingredient.name}</span>
                         {status === 'notYetRecommended' && (
-                          <span className={styles.notYetRecommendedBadge}>
-                            非推奨({ingredient.minAgeMonths}ヶ月〜)
-                          </span>
+                          <span className={ui.badge}>非推奨 {ingredient.minAgeMonths}ヶ月から</span>
                         )}
                         {status === 'forbidden' && (
-                          <span className={styles.forbiddenBadge}>
-                            禁止({ingredient.minAgeMonths}ヶ月〜)
+                          <span className={ui.badgeDanger}>
+                            禁止 {ingredient.minAgeMonths}ヶ月から
                           </span>
                         )}
-                      </span>
-                      <span className={styles.itemActions}>
-                        <button type="button" onClick={() => onEdit(ingredient)}>
-                          編集
-                        </button>
-                        <button type="button" onClick={() => onDelete(ingredient)}>
-                          削除
-                        </button>
-                      </span>
-                    </li>
-                  );
-                })}
+                      </div>
+                      <div className={styles.record}>
+                        {describeRecord(effectiveDate, hasNoRecord, isAutoEstimate)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`${ui.iconButton} ${ui.ghost}`}
+                      aria-label={`${ingredient.name}を編集`}
+                      onClick={() => onEdit(ingredient)}
+                    >
+                      <Icon name="pencil" size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`${ui.iconButton} ${ui.ghost}`}
+                      aria-label={`${ingredient.name}を削除`}
+                      onClick={() => onDelete(ingredient)}
+                    >
+                      <Icon name="trash" size={15} />
+                    </button>
+                  </li>
+                ))}
               </ul>
             )}
-          </section>
+          </CategorySection>
         );
       })}
     </div>

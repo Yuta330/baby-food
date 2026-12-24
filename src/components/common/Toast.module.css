@@ -1,0 +1,25 @@
+.region {
+  position: fixed;
+  z-index: 30;
+  right: 16px;
+  bottom: 24px;
+  left: 16px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+
+@media (max-width: 767px) {
+  .region {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}

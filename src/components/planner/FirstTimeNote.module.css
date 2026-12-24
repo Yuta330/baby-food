@@ -1,0 +1,11 @@
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.name {
+  display: inline-block;
+  margin-right: 10px;
+  font-weight: 600;
+}

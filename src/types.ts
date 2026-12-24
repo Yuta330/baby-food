@@ -8,6 +8,12 @@ export const FOOD_CATEGORY_LABEL: Record<FoodCategory, string> = {
   緑: '緑(ビタミン・ミネラル・体を整える)',
 };
 
+export const FOOD_CATEGORY_NAME: Record<FoodCategory, string> = {
+  赤: 'たんぱく質',
+  黄: '炭水化物',
+  緑: 'ビタミン・ミネラル',
+};
+
 export interface Ingredient {
   id: string;
   name: string;

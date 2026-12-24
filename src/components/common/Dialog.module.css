@@ -1,0 +1,74 @@
+.dialog {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: inherit;
+}
+
+.dialog::backdrop {
+  background: rgb(9 9 11 / 0.45);
+}
+
+.dialog:focus {
+  outline: 0;
+}
+
+.body {
+  padding: 20px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.description {
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.close {
+  margin: -6px -8px 0 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.footer > [data-align='start'] {
+  margin-right: auto;
+}
+
+@media (max-width: 767px) {
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .body {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}

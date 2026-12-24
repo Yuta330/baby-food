@@ -1,26 +1,28 @@
 .selector {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.selector button {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  padding: 6px 12px;
+  gap: 8px;
 }
 
 .range {
+  margin-right: 8px;
+  font-size: 22px;
   font-weight: 600;
+  line-height: 1.3;
 }
 
-.copyButton {
+.nav {
+  display: flex;
+  gap: 6px;
+}
+
+.copy {
   margin-left: auto;
 }
 
-.selector button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+@media (max-width: 767px) {
+  .range {
+    flex: 1 0 100%;
+  }
 }

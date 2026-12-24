@@ -3,7 +3,7 @@ import { summarizeWeek } from '../../utils/summary';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
 import { WeekSelector } from '../planner/WeekSelector';
 import { SummaryTable } from './SummaryTable';
-import styles from './WeekSummaryPage.module.css';
+import ui from '../common/ui.module.css';
 
 interface Props {
   weekStartDate: string;
@@ -17,9 +17,9 @@ export function WeekSummaryPage({ weekStartDate, onWeekChange, todayWeekStart }:
   const rows = summarizeWeek(weekStartDate, getWeekPlan(weekStartDate), data.ingredients, effectiveDates);
 
   return (
-    <div className={styles.page}>
+    <main className={ui.page}>
       <WeekSelector weekStartDate={weekStartDate} onChange={onWeekChange} todayWeekStart={todayWeekStart} />
       <SummaryTable rows={rows} />
-    </div>
+    </main>
   );
 }
