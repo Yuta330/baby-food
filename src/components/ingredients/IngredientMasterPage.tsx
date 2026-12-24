@@ -57,14 +57,7 @@ export function IngredientMasterPage() {
 
       {adding && (
         <IngredientForm
-          onSave={(
-            name,
-            category: FoodCategory,
-            firstTriedDate,
-            minAgeMonths,
-            prohibited,
-            defaultGrams,
-          ) => {
+          onSave={(name, category: FoodCategory, firstTriedDate, minAgeMonths, prohibited) => {
             addIngredient({
               id: createId(),
               name,
@@ -72,7 +65,6 @@ export function IngredientMasterPage() {
               firstTriedDate,
               minAgeMonths,
               prohibited,
-              defaultGrams,
             });
             toast(`${name}を追加しました`);
             setAdding(false);
@@ -85,7 +77,7 @@ export function IngredientMasterPage() {
         <IngredientForm
           key={editing.id}
           initial={editing}
-          onSave={(name, category, firstTriedDate, minAgeMonths, prohibited, defaultGrams) => {
+          onSave={(name, category, firstTriedDate, minAgeMonths, prohibited) => {
             updateIngredient({
               id: editing.id,
               name,
@@ -93,7 +85,6 @@ export function IngredientMasterPage() {
               firstTriedDate,
               minAgeMonths,
               prohibited,
-              defaultGrams,
             });
             toast(`${name}を保存しました`);
             setEditing(null);

@@ -41,13 +41,6 @@
   overflow-wrap: anywhere;
 }
 
-.detail {
-  flex-basis: 100%;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 400;
-}
-
 .note {
   flex: 0 1 auto;
   white-space: normal;
@@ -72,10 +65,6 @@
   padding-top: 12px;
   border-top: 1px solid var(--subtle);
   font-weight: 500;
-}
-
-.search {
-  margin-top: 12px;
 }
 
 .create {
@@ -108,11 +97,6 @@
   margin-left: auto;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.hint {
-  color: var(--text-muted);
-  font-size: 12px;
 }
 
 .item input {

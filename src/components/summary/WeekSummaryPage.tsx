@@ -23,7 +23,7 @@ export function WeekSummaryPage({ weekStartDate, onWeekChange, todayWeekStart }:
     <main className={ui.page}>
       <WeekSelector weekStartDate={weekStartDate} onChange={onWeekChange} todayWeekStart={todayWeekStart} />
       {dishes.length > 0 && <DishSummary rows={dishes} weekStartDate={weekStartDate} />}
-      <SummaryTable rows={rows} />
+      <SummaryTable rows={rows} weekStartDate={weekStartDate} />
     </main>
   );
 }

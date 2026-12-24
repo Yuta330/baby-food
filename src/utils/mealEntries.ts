@@ -1,5 +1,7 @@
-import type { FoodCategory, Ingredient, PlanEntry, Recipe } from '../types';
+import type { FoodCategory, Ingredient, PlanEntry, Recipe, WeekPlan } from '../types';
 import { FOOD_CATEGORIES } from '../types';
+import { createId } from './id';
+import { getRecommendationStatus } from './ingredientRecommendation';
 
 const DELETED_RECIPE_NAME = '(削除された料理)';
 
@@ -62,12 +64,45 @@ export function resolveRecipeName(
   return current ?? group.entries.find((e) => e.recipeName)?.recipeName ?? DELETED_RECIPE_NAME;
 }
 
+/** 指定した日・食事の中身。まだ作られていない日は空 */
+export function getMealEntries(
+  weekPlans: WeekPlan[],
+  date: string,
+  mealIndex: number,
+): PlanEntry[] {
+  for (const week of weekPlans) {
+    const day = week.days.find((d) => d.date === date);
+    if (day) return day.meals[mealIndex]?.entries ?? [];
+  }
+  return [];
+}
+
 /**
- * 追加済みの料理に入れる(または量を直した)食材のbaseGramsを求める。
- * 料理全体の量を後から変えても食材どうしの比率が保たれるよう、今の倍率で割り戻す。
+ * 別の食事の内容を複製する。複製先にすでにある料理・食材と、月齢的に禁止の食材は除く。
+ * 同じ食事に入れても元の料理と混ざらないよう、料理をまとめるidも振り直す。
  */
-export function toBaseGrams(groupEntries: PlanEntry[], grams: number): number {
-  const current = groupEntries.reduce((sum, e) => sum + e.grams, 0);
-  const base = groupEntries.reduce((sum, e) => sum + (e.baseGrams ?? e.grams), 0);
-  return current > 0 && base > 0 ? (grams * base) / current : grams;
+export function copyMealEntries(
+  source: PlanEntry[],
+  target: PlanEntry[],
+  ingredientMap: Map<string, Ingredient>,
+  ageMonths: number | null,
+): PlanEntry[] {
+  const existing = splitMealEntries(target);
+  const recipeIds = new Set(existing.groups.map((g) => g.recipeId));
+  const singleIds = new Set(existing.singles.map((e) => e.ingredientId));
+  const { groups, singles } = splitMealEntries(source);
+  return [
+    ...groups
+      .filter((g) => !g.recipeId || !recipeIds.has(g.recipeId))
+      .flatMap((g) => {
+        const recipeGroupId = createId();
+        return g.entries.map((e) => ({ ...e, recipeGroupId }));
+      }),
+    ...singles.filter((e) => !singleIds.has(e.ingredientId)),
+  ]
+    .filter((e) => {
+      const ingredient = ingredientMap.get(e.ingredientId);
+      return !ingredient || getRecommendationStatus(ingredient, ageMonths) !== 'forbidden';
+    })
+    .map((e) => ({ ...e, id: createId() }));
 }

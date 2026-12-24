@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ingredient, PlanEntry, Recipe, WeekPlan } from '../../src/types';
 import { getRecipeCautions, getRecipeUsageMap, searchRecipes } from '../../src/utils/recipeInsight';
-import { summarizeWeekDishes } from '../../src/utils/summary';
+import { summarizeWeek, summarizeWeekDishes } from '../../src/utils/summary';
 
 const ingredients: Ingredient[] = [
   { id: 'rice', name: '米', category: '黄', minAgeMonths: 5 },
@@ -12,7 +12,7 @@ const ingredientMap = new Map(ingredients.map((i) => [i.id, i]));
 const recipe = (id: string, name: string, ...ids: string[]): Recipe => ({
   id,
   name,
-  items: ids.map((ingredientId) => ({ ingredientId, grams: 10 })),
+  items: ids.map((ingredientId) => ({ ingredientId })),
 });
 const kayu = recipe('kayu', 'おかゆ', 'rice');
 const omurice = recipe('omu', 'オムライス', 'rice', 'egg');
@@ -48,6 +48,12 @@ describe('getRecipeUsageMap', () => {
     // 週コピーで同じrecipeGroupIdが別の日に現れても、それぞれ1回と数える
     expect(usage.get('kayu')).toEqual({ count: 2, lastDate: '2026-07-22' });
   });
+
+  it('開始日を指定すると、それより前の献立は数えない', () => {
+    const usage = getRecipeUsageMap([week], '2026-07-24', '2026-07-22');
+    expect(usage.get('omu')).toEqual({ count: 1, lastDate: '2026-07-24' });
+    expect(usage.get('kayu')).toEqual({ count: 1, lastDate: '2026-07-22' });
+  });
 });
 
 describe('getRecipeCautions', () => {
@@ -72,12 +78,25 @@ describe('searchRecipes', () => {
   const search = (query: string) =>
     searchRecipes([toast, omurice, kayu], query, ingredientMap, usage).map((r) => r.id);
 
-  it('最近食べた順に並べ、食べていない料理は末尾にする', () => {
+  it('回数の多い順、同じなら最近の順に並べ、食べていない料理は末尾にする', () => {
     expect(search('')).toEqual(['kayu', 'omu', 'toast']);
+    const all = getRecipeUsageMap([week], '2026-07-24');
+    expect(searchRecipes([kayu, omurice], '', ingredientMap, all)[0].id).toBe('omu');
   });
   it('料理名と食材名の両方で探せる', () => {
     expect(search('トースト')).toEqual(['toast']);
     expect(search(' たまご ')).toEqual(['omu']);
+    expect(search('タマゴ')).toEqual(['omu']);
+  });
+});
+
+describe('summarizeWeek', () => {
+  it('食材ごとに食事の数を数え、同じ食事の複数の料理に入っていても1回とする', () => {
+    const rows = summarizeWeek('2026-07-20', week, ingredients, new Map());
+    expect(rows.map((r) => [r.ingredientId, r.count, r.dates])).toEqual([
+      ['egg', 4, ['2026-07-20', '2026-07-22', '2026-07-24']],
+      ['rice', 4, ['2026-07-20', '2026-07-22', '2026-07-24']],
+    ]);
   });
 });
 

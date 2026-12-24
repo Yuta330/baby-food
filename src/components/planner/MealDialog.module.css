@@ -1,0 +1,73 @@
+.copies {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 500;
+  text-align: left;
+}
+
+.copyText {
+  min-width: 0;
+}
+
+.copyDetail {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 絞り込みで候補が減っても、ダイアログの高さと完了ボタンの位置を変えない */
+.choices {
+  height: min(46dvh, 400px);
+  margin-top: 12px;
+  overflow-y: auto;
+}
+
+.heading {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 4px 0 12px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+  text-align: left;
+}
+
+.balance {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}

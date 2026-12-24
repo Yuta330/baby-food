@@ -4,16 +4,15 @@
   gap: 14px;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+/* 絞り込みで候補が減っても、ダイアログの高さとボタンの位置を変えない */
+.choices {
+  height: min(42dvh, 340px);
+  margin-top: 2px;
+  overflow-y: auto;
+  font-weight: 400;
 }
 
-.grams {
-  flex: 0 0 76px;
-}
-
-.addRow {
-  align-self: flex-start;
+.selected {
+  min-height: 21px;
+  color: var(--text-muted);
 }

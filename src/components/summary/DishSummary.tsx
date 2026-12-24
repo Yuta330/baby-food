@@ -20,7 +20,7 @@ export function DishSummary({ rows, weekStartDate }: Props) {
             <span className={styles.days}>
               {row.dates.map((date) => getDayLabel(date, weekStartDate)).join('・')}
             </span>
-            <span className={styles.grams}>
+            <span className={styles.count}>
               {row.count}
               <span className={styles.unit}>回</span>
             </span>
