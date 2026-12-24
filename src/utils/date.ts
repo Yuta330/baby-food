@@ -30,7 +30,7 @@ export function getWeekDates(weekStartDate: string): string[] {
 
 export function formatMonthDay(dateKey: string): string {
   const [, m, d] = dateKey.split('-').map(Number);
-  return `${m}/${d}`;
+  return `${m}月${d}日`;
 }
 
 export function formatYmd(dateKey: string): string {
@@ -44,10 +44,12 @@ export function getDayLabel(dateKey: string, weekStartDate: string): string {
 }
 
 export function formatWeekRange(weekStartDate: string): string {
-  const dates = getWeekDates(weekStartDate);
-  const first = dates[0];
-  const last = dates[6];
-  return `${formatMonthDay(first)}(月) 〜 ${formatMonthDay(last)}(日)`;
+  const weekEnd = addDays(weekStartDate, 6);
+  const [, startMonth] = weekStartDate.split('-').map(Number);
+  const [, endMonth, endDay] = weekEnd.split('-').map(Number);
+  // 同じ月の中なら終わりの月は省く
+  const end = startMonth === endMonth ? `${endDay}日` : formatMonthDay(weekEnd);
+  return `${formatMonthDay(weekStartDate)}〜${end}`;
 }
 
 export function isDateInWeek(date: string | undefined, weekStartDate: string): boolean {

@@ -1,47 +1,35 @@
 .stepper {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 2px 4px;
-  background: var(--surface);
-  width: 100%;
-}
-
-.stepper button {
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg);
-  width: 24px;
-  height: 24px;
-  line-height: 1;
-  padding: 0;
-  font-size: 0.9rem;
-  flex-shrink: 0;
-}
-
-.stepper button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.value,
-.placeholder {
-  flex: 1;
-  text-align: center;
-  font-size: 0.85rem;
+  gap: 6px;
 }
 
 .value {
-  color: var(--text);
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
 }
 
-.placeholder {
-  color: var(--text-muted);
+.value input {
+  width: 58px;
+  height: 40px;
+  padding: 0 2px 0 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  appearance: textfield;
 }
 
-.clear {
-  color: var(--text-muted);
-  font-size: 0.75rem;
+.value input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.value input::placeholder {
+  color: #71717a;
+  font-size: 14px;
+  font-weight: 400;
 }

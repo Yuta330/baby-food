@@ -2,7 +2,10 @@ import { useState } from 'react';
 import type { Ingredient, Recipe, RecipeItem } from '../../types';
 import { FOOD_CATEGORIES, FOOD_CATEGORY_LABEL } from '../../types';
 import { createId } from '../../utils/id';
+import { Dialog, DialogFooter } from '../common/Dialog';
+import { Icon } from '../common/Icon';
 import styles from './RecipeForm.module.css';
+import ui from '../common/ui.module.css';
 
 interface Props {
   ingredients: Ingredient[];
@@ -43,81 +46,92 @@ export function RecipeForm({ ingredients, initial, onSave, onCancel }: Props) {
   const isValid = name.trim().length > 0 && validItems.length > 0;
 
   return (
-    <form
-      className={styles.form}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (isValid) onSave(name.trim(), validItems);
-      }}
-    >
-      <input
-        type="text"
-        placeholder="料理名"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        autoFocus
-      />
-
-      <div className={styles.rows}>
-        {rows.map((row) => (
-          <div key={row.key} className={styles.row}>
-            <select
-              value={row.ingredientId}
-              onChange={(e) => updateRow(row.key, { ingredientId: e.target.value })}
-            >
-              <option value="">食材を選択</option>
-              {FOOD_CATEGORIES.map((category) => {
-                const options = ingredients.filter((i) => i.category === category);
-                if (options.length === 0) return null;
-                return (
-                  <optgroup key={category} label={FOOD_CATEGORY_LABEL[category]}>
-                    {options.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                );
-              })}
-            </select>
-            <input
-              type="number"
-              min={0}
-              placeholder="グラム数"
-              value={row.grams}
-              onChange={(e) => updateRow(row.key, { grams: e.target.value })}
-            />
-            <button
-              type="button"
-              className={styles.removeRow}
-              disabled={rows.length <= 1}
-              onClick={() => removeRow(row.key)}
-              aria-label="行を削除"
-            >
-              ×
-            </button>
-          </div>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        className={styles.addRow}
-        onClick={() =>
-          setRows((prev) => [...prev, { key: createId(), ingredientId: '', grams: '' }])
-        }
+    <Dialog title={initial ? '料理を編集' : '料理を追加'} onClose={onCancel}>
+      <form
+        className={styles.form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (isValid) onSave(name.trim(), validItems);
+        }}
       >
-        + 食材を追加
-      </button>
+        <label className={ui.field}>
+          料理名
+          <input
+            type="text"
+            className={ui.input}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            data-autofocus
+          />
+        </label>
 
-      <div className={styles.actions}>
-        <button type="button" onClick={onCancel}>
-          キャンセル
+        <div className={ui.field}>
+          食材とグラム数
+          {rows.map((row) => (
+            <div key={row.key} className={styles.row}>
+              <select
+                className={ui.input}
+                aria-label="食材"
+                value={row.ingredientId}
+                onChange={(e) => updateRow(row.key, { ingredientId: e.target.value })}
+              >
+                <option value="">食材を選択</option>
+                {FOOD_CATEGORIES.map((category) => {
+                  const options = ingredients.filter((i) => i.category === category);
+                  if (options.length === 0) return null;
+                  return (
+                    <optgroup key={category} label={FOOD_CATEGORY_LABEL[category]}>
+                      {options.map((i) => (
+                        <option key={i.id} value={i.id}>
+                          {i.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
+              </select>
+              <input
+                type="number"
+                className={`${ui.input} ${styles.grams}`}
+                min={0}
+                aria-label="グラム数"
+                placeholder="g"
+                value={row.grams}
+                onChange={(e) => updateRow(row.key, { grams: e.target.value })}
+              />
+              <button
+                type="button"
+                className={`${ui.iconButton} ${ui.ghost}`}
+                disabled={rows.length <= 1}
+                onClick={() => removeRow(row.key)}
+                aria-label="この食材を外す"
+              >
+                <Icon name="close" size={15} />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className={`${ui.button} ${styles.addRow}`}
+          onClick={() =>
+            setRows((prev) => [...prev, { key: createId(), ingredientId: '', grams: '' }])
+          }
+        >
+          <Icon name="plus" size={14} />
+          食材を追加
         </button>
-        <button type="submit" disabled={!isValid}>
-          保存
-        </button>
-      </div>
-    </form>
+
+        <DialogFooter>
+          <button type="button" className={ui.button} onClick={onCancel}>
+            キャンセル
+          </button>
+          <button type="submit" className={ui.primary} disabled={!isValid}>
+            保存
+          </button>
+        </DialogFooter>
+      </form>
+    </Dialog>
   );
 }
