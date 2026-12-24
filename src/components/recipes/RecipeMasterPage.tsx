@@ -2,22 +2,34 @@ import { useState } from 'react';
 import type { Recipe, RecipeItem } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { createId } from '../../utils/id';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { useToast } from '../common/Toast';
 import { RecipeForm } from './RecipeForm';
 import { RecipeList } from './RecipeList';
-import styles from './RecipeMasterPage.module.css';
+import ui from '../common/ui.module.css';
 
 export function RecipeMasterPage() {
   const { data, addRecipe, updateRecipe, deleteRecipe } = useAppData();
   const [editing, setEditing] = useState<Recipe | null>(null);
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<Recipe | null>(null);
+  const toast = useToast();
 
   return (
-    <div className={styles.page}>
+    <main className={ui.page}>
+      <div className={ui.pageHeader}>
+        <h1 className={ui.pageTitle}>料理マスタ</h1>
+        <button type="button" className={ui.primary} onClick={() => setAdding(true)}>
+          料理を追加
+        </button>
+      </div>
+
       {adding && (
         <RecipeForm
           ingredients={data.ingredients}
           onSave={(name, items: RecipeItem[]) => {
             addRecipe({ id: createId(), name, items });
+            toast(`${name}を追加しました`);
             setAdding(false);
           }}
           onCancel={() => setAdding(false)}
@@ -31,31 +43,32 @@ export function RecipeMasterPage() {
           initial={editing}
           onSave={(name, items) => {
             updateRecipe({ id: editing.id, name, items });
+            toast(`${name}を保存しました`);
             setEditing(null);
           }}
           onCancel={() => setEditing(null)}
         />
       )}
 
-      {!adding && !editing && (
-        <button type="button" className={styles.addButton} onClick={() => setAdding(true)}>
-          + 料理を追加
-        </button>
-      )}
-
       <RecipeList
         recipes={data.recipes}
         ingredients={data.ingredients}
-        onEdit={(recipe) => {
-          setAdding(false);
-          setEditing(recipe);
-        }}
-        onDelete={(recipe) => {
-          if (window.confirm(`「${recipe.name}」を削除しますか?`)) {
-            deleteRecipe(recipe.id);
-          }
-        }}
+        onEdit={setEditing}
+        onDelete={setDeleting}
       />
-    </div>
+
+      {deleting && (
+        <ConfirmDialog
+          title={`「${deleting.name}」を削除しますか?`}
+          description="プランに追加済みの食材は残ります。"
+          confirmLabel="削除する"
+          onConfirm={() => {
+            deleteRecipe(deleting.id);
+            toast(`${deleting.name}を削除しました`);
+          }}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+    </main>
   );
 }

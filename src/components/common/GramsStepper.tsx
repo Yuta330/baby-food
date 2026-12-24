@@ -1,48 +1,62 @@
 import { GRAM_STEP, MAX_GRAMS, MIN_GRAMS } from '../../types';
+import { Icon } from './Icon';
 import styles from './GramsStepper.module.css';
+import ui from './ui.module.css';
 
 interface Props {
+  label: string;
   value: number | undefined;
   onChange: (value: number | undefined) => void;
+  max?: number;
   placeholder?: string;
 }
 
-export function GramsStepper({ value, onChange, placeholder = 'グラム数' }: Props) {
-  const handleDecrement = () => {
-    if (value === undefined) return;
-    onChange(Math.max(MIN_GRAMS, value - GRAM_STEP));
-  };
-
-  const handleIncrement = () => {
-    onChange(value === undefined ? GRAM_STEP : Math.min(MAX_GRAMS, value + GRAM_STEP));
-  };
+/** ±5gのボタンに加えて、数値を直接入力できる。空欄はundefined(未設定) */
+export function GramsStepper({
+  label,
+  value,
+  onChange,
+  max = MAX_GRAMS,
+  placeholder = '未設定',
+}: Props) {
+  const clamp = (n: number) => Math.min(max, Math.max(MIN_GRAMS, n));
 
   return (
-    <div className={styles.stepper}>
+    <div className={styles.stepper} role="group" aria-label={label}>
       <button
         type="button"
-        onClick={handleDecrement}
+        className={ui.iconButton}
+        onClick={() => value !== undefined && onChange(clamp(value - GRAM_STEP))}
         disabled={value === undefined || value <= MIN_GRAMS}
         aria-label="減らす"
       >
-        −
+        <Icon name="minus" />
       </button>
-      <span className={value === undefined ? styles.placeholder : styles.value}>
-        {value !== undefined ? `${value}g` : placeholder}
+      <span className={styles.value}>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={MIN_GRAMS}
+          max={max}
+          step={1}
+          aria-label={`${label}(g)`}
+          placeholder={placeholder}
+          value={value ?? ''}
+          onChange={(e) =>
+            onChange(e.target.value === '' ? undefined : clamp(Math.round(Number(e.target.value))))
+          }
+        />
+        g
       </span>
       <button
         type="button"
-        onClick={handleIncrement}
-        disabled={value !== undefined && value >= MAX_GRAMS}
+        className={ui.iconButton}
+        onClick={() => onChange(clamp((value ?? 0) + GRAM_STEP))}
+        disabled={value !== undefined && value >= max}
         aria-label="増やす"
       >
-        ＋
+        <Icon name="plus" />
       </button>
-      {value !== undefined && (
-        <button type="button" className={styles.clear} onClick={() => onChange(undefined)} aria-label="クリア">
-          ×
-        </button>
-      )}
     </div>
   );
 }

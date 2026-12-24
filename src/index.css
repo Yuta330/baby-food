@@ -1,31 +1,35 @@
 :root {
-  --color-red: #e57373;
-  --color-red-bg: #fdecea;
-  --color-yellow: #f0b429;
-  --color-yellow-bg: #fef6e0;
-  --color-green: #66bb6a;
-  --color-green-bg: #eaf6ea;
-
-  --text: #2b2b2b;
-  --text-muted: #6b6b6b;
+  --text: #18181b;
+  --text-muted: #52525b;
   --bg: #fafafa;
   --surface: #ffffff;
-  --border: #dfdfdf;
-  --accent: #4a90a4;
+  --subtle: #f4f4f5;
+  --border: #e4e4e7;
+  --focus: #71717a;
 
-  --highlight-bg: #fff3cd;
-  --highlight-border: #e6a817;
-  --highlight-text: #8a6100;
+  --primary: #18181b;
+  --primary-text: #ffffff;
 
-  --info-bg: #e8f0fe;
-  --info-border: #7ba7e6;
-  --info-text: #2f5fa8;
+  --color-red: #dc2626;
+  --color-red-bg: #fee2e2;
+  --color-red-text: #991b1b;
+  --color-yellow: #facc15;
+  --color-yellow-bg: #fef08a;
+  --color-yellow-text: #713f12;
+  --color-green: #15803d;
+  --color-green-bg: #dcfce7;
+  --color-green-text: #14532d;
 
-  --danger-bg: #fdecea;
-  --danger-border: #d64545;
-  --danger-text: #a12626;
+  --first-bg: #dbeafe;
+  --first-text: #1e40af;
 
-  font: 16px/1.5 system-ui, 'Hiragino Sans', 'Yu Gothic', 'Segoe UI', sans-serif;
+  --danger-bg: #fee2e2;
+  --danger-text: #b91c1c;
+
+  --radius: 8px;
+  --radius-card: 12px;
+
+  font: 14px/1.5 system-ui, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--bg);
   color-scheme: light;
@@ -39,22 +43,48 @@ body {
   margin: 0;
 }
 
+/* ダイアログ表示中は背面のページをスクロールさせない */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 h1,
 h2,
-h3 {
-  margin: 0 0 0.5em;
+h3,
+p,
+ul {
+  margin: 0;
 }
 
-button {
-  font: inherit;
-  cursor: pointer;
+ul {
+  padding: 0;
+  list-style: none;
 }
 
+button,
 input,
 select {
   font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

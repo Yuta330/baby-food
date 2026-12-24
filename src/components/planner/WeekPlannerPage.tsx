@@ -1,10 +1,15 @@
+import { useState } from 'react';
 import { useAppData } from '../../context/AppDataContext';
-import { addDays, getWeekDates } from '../../utils/date';
+import { addDays, getDayLabel, getWeekDates, isDateInWeek, isToday } from '../../utils/date';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
 import { weekPlanHasAnyEntry } from '../../utils/copyWeek';
-import { WeekSelector } from './WeekSelector';
+import { summarizeWeek } from '../../utils/summary';
+import { useToast } from '../common/Toast';
 import { DayCard } from './DayCard';
+import { FirstTimeNote } from './FirstTimeNote';
+import { WeekSelector } from './WeekSelector';
 import styles from './PlannerGrid.module.css';
+import ui from '../common/ui.module.css';
 
 interface Props {
   weekStartDate: string;
@@ -15,23 +20,50 @@ interface Props {
 
 export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekStart }: Props) {
   const { data, getWeekPlan, copyWeek } = useAppData();
+  const toast = useToast();
+  const [pickedDate, setPickedDate] = useState(today);
   const weekPlan = getWeekPlan(weekStartDate);
   const dates = getWeekDates(weekStartDate);
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
-  const babyBirthday = data.settings.babyBirthday;
-  const mealCountSchedule = data.settings.mealCountSchedule;
+  const ingredientMap = new Map(data.ingredients.map((i) => [i.id, i]));
   const previousWeekStartDate = addDays(weekStartDate, -7);
   const canCopyPreviousWeek = weekPlanHasAnyEntry(getWeekPlan(previousWeekStartDate));
+  const firstNames = summarizeWeek(weekStartDate, weekPlan, data.ingredients, effectiveDates)
+    .filter((row) => row.isFirstThisWeek)
+    .map((row) => row.name);
+
+  // スマホ幅で表示する日。別の週に移ったら、今日(なければ月曜日)を選ぶ
+  const selectedDate =
+    [pickedDate, today].find((d) => isDateInWeek(d, weekStartDate)) ?? weekStartDate;
 
   return (
-    <div className={styles.page}>
+    <main className={ui.page}>
       <WeekSelector
         weekStartDate={weekStartDate}
         onChange={onWeekChange}
         todayWeekStart={todayWeekStart}
-        onCopyPreviousWeek={() => copyWeek(previousWeekStartDate, weekStartDate)}
+        onCopyPreviousWeek={() => {
+          copyWeek(previousWeekStartDate, weekStartDate);
+          toast('空いている日に先週の内容をコピーしました');
+        }}
         canCopyPreviousWeek={canCopyPreviousWeek}
       />
+      <FirstTimeNote names={firstNames} />
+
+      <div className={styles.dayStrip} role="group" aria-label="表示する日">
+        {dates.map((date) => (
+          <button
+            key={date}
+            type="button"
+            className={`${styles.stripButton} ${isToday(date, today) ? styles.today : ''}`}
+            aria-pressed={date === selectedDate}
+            onClick={() => setPickedDate(date)}
+          >
+            {getDayLabel(date, weekStartDate)}
+            <span className={styles.stripNumber}>{Number(date.slice(8))}</span>
+          </button>
+        ))}
+      </div>
 
       <div className={styles.grid}>
         {dates.map((date) => (
@@ -40,15 +72,15 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
             weekStartDate={weekStartDate}
             date={date}
             today={today}
+            selected={date === selectedDate}
             weekPlan={weekPlan}
-            ingredients={data.ingredients}
+            ingredientMap={ingredientMap}
             recipes={data.recipes}
             effectiveDates={effectiveDates}
-            babyBirthday={babyBirthday}
-            mealCountSchedule={mealCountSchedule}
+            mealCountSchedule={data.settings.mealCountSchedule}
           />
         ))}
       </div>
-    </div>
+    </main>
   );
 }

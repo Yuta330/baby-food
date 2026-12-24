@@ -52,10 +52,10 @@ produce a production bundle: `npm run build` (runs `tsc -b && vite build`).
    ```bash
    node .claude/skills/run-baby-food/driver.mjs <<'EOF'
    nav /
-   wait-for text=離乳食 週間プランナー
+   wait-for text=離乳食プランナー
    screenshot 01-planner.png
    click button:has-text("設定")
-   wait-for text=赤ちゃんの誕生日
+   wait-for text=誕生日
    fill input[type="date"] 2026-01-12
    click button:has-text("食材マスタ")
    wait-for text=食材マスタ
@@ -86,7 +86,7 @@ Driver commands:
 | `wait-for text=<substring>` | wait for text to appear anywhere on the page |
 | `wait-for <css selector>` | wait for a selector to appear |
 | `click <selector>` | click; selector may contain spaces (descendant/`:has()` combinators) |
-| `click-file-chooser <selector> <path>` | click a button that opens a native file picker, feed it `<path>` (for the backup "アップロード" button) |
+| `click-file-chooser <selector> <path>` | click a button that opens a native file picker, feed it `<path>` (for the backup "ファイルから復元" button) |
 | `fill <selector> <value...>` | fill an input; selector is the first token (no spaces), value is everything after |
 | `select <selector> <label...>` | choose a `<select>` option by its visible label text (Playwright `.fill()` doesn't work on `<select>` elements) |
 | `text <selector>` | print `innerText` of the first match |
@@ -130,10 +130,9 @@ driver as above. Full verification is `npm run build` (type-check) + `npm run li
 - **`attr ... disabled` on a present-but-valueless boolean attribute returns `""`, not `"true"`.**
   HTML renders `<option disabled>` as `disabled=""`; that's Playwright's `getAttribute` behavior,
   not a driver bug. Treat `null` as absent and any other string (including `""`) as present.
-- **`window.confirm()` is used for delete/backup-restore confirmations** (`IngredientMasterPage`,
-  `BackupControls`). Playwright auto-dismisses unhandled dialogs, which silently no-ops those
-  flows. The driver auto-accepts all dialogs and logs `[dialog] <message>` — if a click that should
-  show a confirm dialog appears to do nothing, check for that log line.
+- **Delete/backup-restore confirmations are in-page dialogs** (`ConfirmDialog`, a native
+  `<dialog>`), not `window.confirm()`. Click the confirm button (`dialog button:has-text("削除する")`
+  / `dialog button:has-text("復元する")`) after triggering them.
 - **`pkill -f vite` / `pkill -f "npm run dev"` silently do nothing on this host.** This Git
   Bash/MSYS environment's `ps aux` doesn't expose full command lines the way `pkill -f` needs to
   match on, so pattern-based kills find nothing and the dev server (and its child `node` process)

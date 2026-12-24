@@ -1,61 +1,96 @@
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
+.header {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
-  gap: 12px;
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 1440px;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 0 24px;
 }
 
 .title {
-  font-weight: 600;
-  font-size: 1.1rem;
-}
-
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tab,
-.tabActive {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  padding: 6px 14px;
-  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.tabActive {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+.tabs {
+  flex: 1;
+  display: flex;
+  gap: 2px;
 }
 
-.tab:has(svg),
-.tabActive:has(svg) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
+.tab {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-@media (max-width: 480px) {
-  .nav {
-    padding: 10px 12px;
+.tab:hover,
+.tab[aria-current='page'] {
+  background: var(--subtle);
+}
+
+.tab[aria-current='page'] {
+  color: var(--text);
+}
+
+.age {
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.bottomBar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .header {
+    display: none;
   }
 
-  .title {
-    font-size: 1rem;
+  .bottomBar {
+    position: sticky;
+    z-index: 10;
+    bottom: 0;
+    order: 1; /* DOM順はPCのヘッダーと同じ位置のまま、画面では一番下に置く */
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 4px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--surface);
   }
 
-  .tab,
-  .tabActive {
-    padding: 5px 10px;
-    font-size: 0.85rem;
+  .bottomTab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: #71717a;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .bottomTab[aria-current='page'] {
+    color: var(--text);
+    font-weight: 700;
   }
 }

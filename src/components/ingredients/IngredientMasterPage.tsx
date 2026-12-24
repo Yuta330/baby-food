@@ -9,10 +9,12 @@ import {
   type ExperienceFilter,
   type RecommendationFilter,
 } from '../../utils/ingredientFilter';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { useToast } from '../common/Toast';
 import { IngredientFilterBar } from './IngredientFilterBar';
 import { IngredientForm } from './IngredientForm';
 import { IngredientList } from './IngredientList';
-import styles from './IngredientMasterPage.module.css';
+import ui from '../common/ui.module.css';
 
 function countUsage(ingredientId: string, weekPlans: WeekPlan[]): number {
   let count = 0;
@@ -30,6 +32,8 @@ export function IngredientMasterPage() {
   const { data, addIngredient, updateIngredient, deleteIngredient } = useAppData();
   const [editing, setEditing] = useState<Ingredient | null>(null);
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<Ingredient | null>(null);
+  const toast = useToast();
   const [recommendationFilter, setRecommendationFilter] = useState<RecommendationFilter>(
     DEFAULT_INGREDIENT_FILTERS.recommendation,
   );
@@ -40,8 +44,17 @@ export function IngredientMasterPage() {
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const ageMonths = getAgeInMonths(data.settings.babyBirthday, today);
 
+  const deletingUsage = deleting ? countUsage(deleting.id, data.weekPlans) : 0;
+
   return (
-    <div className={styles.page}>
+    <main className={ui.page}>
+      <div className={ui.pageHeader}>
+        <h1 className={ui.pageTitle}>食材マスタ</h1>
+        <button type="button" className={ui.primary} onClick={() => setAdding(true)}>
+          食材を追加
+        </button>
+      </div>
+
       {adding && (
         <IngredientForm
           onSave={(
@@ -61,6 +74,7 @@ export function IngredientMasterPage() {
               prohibited,
               defaultGrams,
             });
+            toast(`${name}を追加しました`);
             setAdding(false);
           }}
           onCancel={() => setAdding(false)}
@@ -81,16 +95,11 @@ export function IngredientMasterPage() {
               prohibited,
               defaultGrams,
             });
+            toast(`${name}を保存しました`);
             setEditing(null);
           }}
           onCancel={() => setEditing(null)}
         />
-      )}
-
-      {!adding && !editing && (
-        <button type="button" className={styles.addButton} onClick={() => setAdding(true)}>
-          + 食材を追加
-        </button>
       )}
 
       <IngredientFilterBar
@@ -107,21 +116,26 @@ export function IngredientMasterPage() {
         ageMonths={ageMonths}
         recommendationFilter={recommendationFilter}
         experienceFilter={experienceFilter}
-        onEdit={(ingredient) => {
-          setAdding(false);
-          setEditing(ingredient);
-        }}
-        onDelete={(ingredient) => {
-          const usage = countUsage(ingredient.id, data.weekPlans);
-          const message =
-            usage > 0
-              ? `「${ingredient.name}」は${usage}件のプランで使用中です。削除しますか?`
-              : `「${ingredient.name}」を削除しますか?`;
-          if (window.confirm(message)) {
-            deleteIngredient(ingredient.id);
-          }
-        }}
+        onEdit={setEditing}
+        onDelete={setDeleting}
       />
-    </div>
+
+      {deleting && (
+        <ConfirmDialog
+          title={`「${deleting.name}」を削除しますか?`}
+          description={
+            deletingUsage > 0
+              ? `${deletingUsage}件のプランで使用中です。プランには「(削除された食材)」として残ります。`
+              : 'この食材はプランで使われていません。'
+          }
+          confirmLabel="削除する"
+          onConfirm={() => {
+            deleteIngredient(deleting.id);
+            toast(`${deleting.name}を削除しました`);
+          }}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+    </main>
   );
 }

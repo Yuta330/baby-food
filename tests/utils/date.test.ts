@@ -127,15 +127,19 @@ describe('getDayLabel', () => {
 });
 
 describe('formatMonthDay / formatYmd / formatWeekRange', () => {
-  it('formatMonthDayはゼロ埋めなしのM/D形式', () => {
-    expect(formatMonthDay('2026-07-05')).toBe('7/5');
+  it('formatMonthDayはゼロ埋めなしのM月D日形式', () => {
+    expect(formatMonthDay('2026-07-05')).toBe('7月5日');
   });
 
   it('formatYmdはゼロ埋めありのYYYY/MM/DD形式', () => {
     expect(formatYmd('2026-07-05')).toBe('2026/07/05');
   });
 
-  it('formatWeekRangeは開始〜終了の範囲表記を返す', () => {
-    expect(formatWeekRange('2026-07-20')).toBe('7/20(月) 〜 7/26(日)');
+  it('formatWeekRangeは同じ月の中なら終わりの月を省く', () => {
+    expect(formatWeekRange('2026-07-20')).toBe('7月20日〜26日');
+  });
+
+  it('formatWeekRangeは月をまたぐ週なら両方の月を書く', () => {
+    expect(formatWeekRange('2026-12-28')).toBe('12月28日〜1月3日');
   });
 });

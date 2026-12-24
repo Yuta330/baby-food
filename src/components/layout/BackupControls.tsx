@@ -1,11 +1,18 @@
-import { useRef } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
+import type { AppData } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { buildBackupFilename, createBackupFile, parseBackupFile } from '../../utils/backup';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { useToast } from '../common/Toast';
 import styles from './BackupControls.module.css';
+import ui from '../common/ui.module.css';
 
 export function BackupControls() {
   const { data, replaceAllData } = useAppData();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<AppData | null>(null);
+  const [error, setError] = useState('');
 
   const handleDownload = () => {
     const file = createBackupFile(data);
@@ -18,70 +25,51 @@ export function BackupControls() {
     URL.revokeObjectURL(url);
   };
 
-  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
+    setError('');
     try {
-      const imported = parseBackupFile(await file.text());
-      if (window.confirm('現在のデータを上書きします。よろしいですか?')) {
-        replaceAllData(imported);
-      }
+      setPending(parseBackupFile(await file.text()));
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'ファイルの読み込みに失敗しました。');
+      setError(err instanceof Error ? err.message : 'ファイルの読み込みに失敗しました。');
     }
   };
 
   return (
     <div className={styles.controls}>
-      <button type="button" className={styles.button} aria-label="ダウンロード" title="ダウンロード" onClick={handleDownload}>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="7 10 12 15 17 10" />
-          <line x1="12" y1="15" x2="12" y2="3" />
-        </svg>
+      <button type="button" className={ui.button} onClick={handleDownload}>
+        ファイルに保存
       </button>
-      <button
-        type="button"
-        className={styles.button}
-        aria-label="アップロード"
-        title="アップロード"
-        onClick={() => fileInputRef.current?.click()}
-      >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="17 8 12 3 7 8" />
-          <line x1="12" y1="3" x2="12" y2="15" />
-        </svg>
+      <button type="button" className={ui.button} onClick={() => fileInputRef.current?.click()}>
+        ファイルから復元
       </button>
       <input
         ref={fileInputRef}
         type="file"
         accept="application/json,.json"
-        className={styles.hiddenInput}
+        hidden
         onChange={handleFileSelected}
       />
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+      {pending && (
+        <ConfirmDialog
+          title="バックアップから復元しますか?"
+          description="いまのデータはすべて上書きされ、元に戻せません。"
+          confirmLabel="復元する"
+          onConfirm={() => {
+            replaceAllData(pending);
+            toast('バックアップから復元しました');
+          }}
+          onClose={() => setPending(null)}
+        />
+      )}
     </div>
   );
 }
