@@ -1,4 +1,6 @@
 import type { Ingredient, Recipe } from '../../types';
+import { formatMonthDay } from '../../utils/date';
+import type { RecipeUsage } from '../../utils/recipeInsight';
 import { CategoryDot } from '../common/CategoryMark';
 import styles from './RecipeList.module.css';
 import ui from '../common/ui.module.css';
@@ -6,11 +8,18 @@ import ui from '../common/ui.module.css';
 interface Props {
   recipes: Recipe[];
   ingredients: Ingredient[];
+  usage: Map<string, RecipeUsage>;
   onEdit: (recipe: Recipe) => void;
   onDelete: (recipe: Recipe) => void;
 }
 
-export function RecipeList({ recipes, ingredients, onEdit, onDelete }: Props) {
+function formatUsage(usage: RecipeUsage | undefined): string {
+  return usage
+    ? `これまで${usage.count}回・最後は${formatMonthDay(usage.lastDate)}`
+    : 'まだ食べていません';
+}
+
+export function RecipeList({ recipes, ingredients, usage, onEdit, onDelete }: Props) {
   const ingredientMap = new Map(ingredients.map((i) => [i.id, i]));
 
   if (recipes.length === 0) {
@@ -27,6 +36,7 @@ export function RecipeList({ recipes, ingredients, onEdit, onDelete }: Props) {
               合計 {recipe.items.reduce((sum, item) => sum + item.grams, 0)}g
             </span>
           </div>
+          <p className={styles.usage}>{formatUsage(usage.get(recipe.id))}</p>
           <ul className={styles.items}>
             {recipe.items.map((item, index) => {
               const ingredient = ingredientMap.get(item.ingredientId);

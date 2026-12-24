@@ -1,7 +1,7 @@
 import type { FoodCategory, Ingredient, Recipe, WeekPlan } from '../types';
 import { FOOD_CATEGORIES } from '../types';
 import { isDateInWeek } from './date';
-import { resolveDishName, splitMealEntries } from './mealDishes';
+import { resolveRecipeName, splitMealEntries } from './mealEntries';
 
 export interface SummaryRow {
   ingredientId: string;
@@ -62,9 +62,9 @@ export function summarizeWeekDishes(
   const rows = new Map<string, DishSummaryRow>();
   for (const day of weekPlan?.days ?? []) {
     for (const meal of day.meals) {
-      for (const dish of splitMealEntries(meal.entries).dishes) {
-        const name = resolveDishName(dish, recipeMap);
-        const key = dish.recipeId ?? name;
+      for (const group of splitMealEntries(meal.entries).groups) {
+        const name = resolveRecipeName(group, recipeMap);
+        const key = group.recipeId ?? name;
         const row = rows.get(key) ?? { key, name, count: 0, dates: [] };
         row.count += 1;
         if (!row.dates.includes(day.date)) row.dates.push(day.date);

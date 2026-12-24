@@ -1,7 +1,8 @@
 import { useAppData } from '../../context/AppDataContext';
-import { summarizeWeek } from '../../utils/summary';
+import { summarizeWeek, summarizeWeekDishes } from '../../utils/summary';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
 import { WeekSelector } from '../planner/WeekSelector';
+import { DishSummary } from './DishSummary';
 import { SummaryTable } from './SummaryTable';
 import ui from '../common/ui.module.css';
 
@@ -14,11 +15,14 @@ interface Props {
 export function WeekSummaryPage({ weekStartDate, onWeekChange, todayWeekStart }: Props) {
   const { data, getWeekPlan } = useAppData();
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
-  const rows = summarizeWeek(weekStartDate, getWeekPlan(weekStartDate), data.ingredients, effectiveDates);
+  const weekPlan = getWeekPlan(weekStartDate);
+  const dishes = summarizeWeekDishes(weekPlan, data.recipes);
+  const rows = summarizeWeek(weekStartDate, weekPlan, data.ingredients, effectiveDates);
 
   return (
     <main className={ui.page}>
       <WeekSelector weekStartDate={weekStartDate} onChange={onWeekChange} todayWeekStart={todayWeekStart} />
+      {dishes.length > 0 && <DishSummary rows={dishes} weekStartDate={weekStartDate} />}
       <SummaryTable rows={rows} />
     </main>
   );

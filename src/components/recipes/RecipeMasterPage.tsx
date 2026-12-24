@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { Recipe, RecipeItem } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
+import { toDateKey } from '../../utils/date';
 import { createId } from '../../utils/id';
+import { getRecipeUsageMap } from '../../utils/recipeInsight';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
 import { RecipeForm } from './RecipeForm';
@@ -53,6 +55,7 @@ export function RecipeMasterPage() {
       <RecipeList
         recipes={data.recipes}
         ingredients={data.ingredients}
+        usage={getRecipeUsageMap(data.weekPlans, toDateKey(new Date()))}
         onEdit={setEditing}
         onDelete={setDeleting}
       />
@@ -60,7 +63,7 @@ export function RecipeMasterPage() {
       {deleting && (
         <ConfirmDialog
           title={`「${deleting.name}」を削除しますか?`}
-          description="プランに追加済みの食材は残ります。"
+          description="プランに追加済みの料理は、名前も食材もそのまま残ります。"
           confirmLabel="削除する"
           onConfirm={() => {
             deleteRecipe(deleting.id);

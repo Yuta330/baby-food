@@ -1,6 +1,6 @@
 import type { Ingredient, Recipe, WeekPlan } from '../types';
 import { getRecommendationStatus } from './ingredientRecommendation';
-import { splitMealEntries } from './mealDishes';
+import { splitMealEntries } from './mealEntries';
 
 export interface RecipeUsage {
   count: number;
@@ -14,7 +14,7 @@ export function getRecipeUsageMap(weekPlans: WeekPlan[], today: string): Map<str
     for (const day of week.days) {
       if (day.date > today) continue;
       for (const meal of day.meals) {
-        for (const { recipeId } of splitMealEntries(meal.entries).dishes) {
+        for (const { recipeId } of splitMealEntries(meal.entries).groups) {
           if (!recipeId) continue;
           const current = usage.get(recipeId);
           usage.set(recipeId, {

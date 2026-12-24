@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { Ingredient, MealCountSchedule, PlanEntry, Recipe, WeekPlan } from '../../types';
 import { FOOD_CATEGORIES, MAX_MEALS_PER_DAY, MEAL_LABELS } from '../../types';
 import { formatMonthDay, getDayLabel, isDateInWeek, isToday } from '../../utils/date';
 import {
   getEntryCategory,
+  resolveRecipeName,
   sortByCategory,
   splitMealEntries,
   type RecipeGroup,
@@ -12,6 +13,7 @@ import { getDefaultMealCount } from '../../utils/mealSchedule';
 import { CategoryDot, CategoryPip } from '../common/CategoryMark';
 import { Icon } from '../common/Icon';
 import { EntryDialog } from './EntryDialog';
+import { GroupEntriesDialog } from './GroupEntriesDialog';
 import { RecipeGroupDialog } from './RecipeGroupDialog';
 import styles from './PlannerGrid.module.css';
 import ui from '../common/ui.module.css';
@@ -29,8 +31,10 @@ interface Props {
 }
 
 type OpenDialog =
-  | { type: 'entry'; mealIndex: number; entry?: PlanEntry }
-  | { type: 'group'; mealIndex: number; group: RecipeGroup; name: string };
+  // recipeGroupId付きは料理の内訳の編集。閉じると料理のダイアログに戻る
+  | { type: 'entry'; mealIndex: number; entryId?: string; recipeGroupId?: string }
+  | { type: 'group'; mealIndex: number; recipeGroupId: string }
+  | { type: 'makeRecipe'; mealIndex: number };
 
 const MEAL_INDEXES = Array.from({ length: MAX_MEALS_PER_DAY }, (_, i) => i);
 
@@ -51,23 +55,68 @@ export function DayCard({
   const dayLabel = getDayLabel(date, weekStartDate);
   const isTodayCard = isToday(date, today);
   const closeDialog = () => setDialog(null);
+  const recipeMap = new Map(recipes.map((r) => [r.id, r]));
+  const getEntryName = (entry: PlanEntry) =>
+    ingredientMap.get(entry.ingredientId)?.name ?? '(削除された食材)';
+  const isFirstThisWeek = (entry: PlanEntry) =>
+    isDateInWeek(effectiveDates.get(entry.ingredientId), weekStartDate);
+  const firstMark = (
+    <span className={styles.first} role="img" aria-label="はじめて">
+      初
+    </span>
+  );
+
+  // ダイアログには常に最新の内容を渡す(内訳の編集から料理に戻ったときに古い量を出さない)
+  const dialogEntries = (dialog && day?.meals[dialog.mealIndex]?.entries) ?? [];
+  const dialogContents = splitMealEntries(dialogEntries);
+  const dialogGroupId = dialog && 'recipeGroupId' in dialog ? dialog.recipeGroupId : undefined;
+  const dialogGroup = dialogContents.groups.find((g) => g.recipeGroupId === dialogGroupId);
+
+  const renderGroup = (group: RecipeGroup, mealIndex: number) => {
+    const name = resolveRecipeName(group, recipeMap);
+    return (
+      <li key={group.recipeGroupId}>
+        <button
+          type="button"
+          className={styles.dish}
+          onClick={() =>
+            setDialog({ type: 'group', mealIndex, recipeGroupId: group.recipeGroupId })
+          }
+        >
+          <span className={styles.dishHeader}>
+            <span className={styles.dishName}>{name}</span>
+            <span className={styles.grams}>
+              {group.entries.reduce((sum, e) => sum + e.grams, 0)}g
+            </span>
+          </span>
+          <span className={styles.dishItems}>
+            {sortByCategory(group.entries, ingredientMap).map((entry) => (
+              <Fragment key={entry.id}>
+                <span className={styles.dishItem}>
+                  <CategoryDot category={getEntryCategory(entry, ingredientMap)} />
+                  <span>{getEntryName(entry)}</span>
+                  {isFirstThisWeek(entry) && firstMark}
+                </span>{' '}
+              </Fragment>
+            ))}
+          </span>
+        </button>
+      </li>
+    );
+  };
 
   const renderEntry = (entry: PlanEntry, mealIndex: number) => (
     <li key={entry.id}>
       <button
         type="button"
         className={styles.row}
-        onClick={() => setDialog({ type: 'entry', mealIndex, entry })}
+        onClick={() => setDialog({ type: 'entry', mealIndex, entryId: entry.id })}
       >
         <CategoryDot category={getEntryCategory(entry, ingredientMap)} />
         <span className={styles.name}>
-          {ingredientMap.get(entry.ingredientId)?.name ?? '(削除された食材)'}
+          {getEntryName(entry)}
         </span>
-        {isDateInWeek(effectiveDates.get(entry.ingredientId), weekStartDate) && (
-          <span className={styles.first} role="img" aria-label="はじめて">
-            初
-          </span>
-        )}
+        {isFirstThisWeek(entry) && firstMark}
         <span className={styles.grams}>{entry.grams}g</span>
       </button>
     </li>
@@ -104,28 +153,7 @@ export function DayCard({
               ))}
             </div>
 
-            {groups.map((group) => {
-              const name = recipes.find((r) => r.id === group.recipeId)?.name ?? '(削除された料理)';
-              return (
-                <div key={group.recipeGroupId} className={styles.group}>
-                  <button
-                    type="button"
-                    className={styles.groupName}
-                    aria-label={`料理「${name}」の量の変更・削除`}
-                    onClick={() => setDialog({ type: 'group', mealIndex, group, name })}
-                  >
-                    <span>{name}</span>
-                    <Icon name="pencil" size={12} />
-                  </button>
-                  <ul>
-                    {sortByCategory(group.entries, ingredientMap).map((e) =>
-                      renderEntry(e, mealIndex),
-                    )}
-                  </ul>
-                </div>
-              );
-            })}
-
+            <ul>{groups.map((group) => renderGroup(group, mealIndex))}</ul>
             <ul>{sortByCategory(singles, ingredientMap).map((e) => renderEntry(e, mealIndex))}</ul>
 
             <button
@@ -137,6 +165,16 @@ export function DayCard({
               <Icon name="plus" size={13} />
               追加
             </button>
+            {singles.length >= 2 && (
+              <button
+                type="button"
+                className={styles.add}
+                onClick={() => setDialog({ type: 'makeRecipe', mealIndex })}
+              >
+                <Icon name="bowl" size={13} />
+                単品を料理にまとめる
+              </button>
+            )}
           </div>
         );
       })}
@@ -145,20 +183,43 @@ export function DayCard({
         <EntryDialog
           weekStartDate={weekStartDate}
           date={date}
+          today={today}
           mealIndex={dialog.mealIndex}
-          mealEntries={day?.meals[dialog.mealIndex]?.entries ?? []}
+          mealEntries={dialogEntries}
           ingredientMap={ingredientMap}
-          initial={dialog.entry}
-          onClose={closeDialog}
+          effectiveDates={effectiveDates}
+          initial={dialogEntries.find((e) => e.id === dialog.entryId)}
+          group={dialogGroup}
+          onClose={() =>
+            dialog.recipeGroupId
+              ? setDialog({
+                  type: 'group',
+                  mealIndex: dialog.mealIndex,
+                  recipeGroupId: dialog.recipeGroupId,
+                })
+              : closeDialog()
+          }
         />
       )}
-      {dialog?.type === 'group' && (
+      {dialog?.type === 'group' && dialogGroup && (
         <RecipeGroupDialog
           weekStartDate={weekStartDate}
           date={date}
           mealIndex={dialog.mealIndex}
-          group={dialog.group}
-          name={dialog.name}
+          group={dialogGroup}
+          name={resolveRecipeName(dialogGroup, recipeMap)}
+          ingredientMap={ingredientMap}
+          onOpenEntry={(entryId) => setDialog({ ...dialog, type: 'entry', entryId })}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.type === 'makeRecipe' && (
+        <GroupEntriesDialog
+          weekStartDate={weekStartDate}
+          date={date}
+          mealIndex={dialog.mealIndex}
+          entries={sortByCategory(dialogContents.singles, ingredientMap)}
+          ingredientMap={ingredientMap}
           onClose={closeDialog}
         />
       )}
