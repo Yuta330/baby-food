@@ -1,5 +1,7 @@
-import type { FoodCategory, Ingredient, PlanEntry } from '../types';
+import type { FoodCategory, Ingredient, PlanEntry, Recipe } from '../types';
 import { FOOD_CATEGORIES } from '../types';
+
+const DELETED_RECIPE_NAME = '(削除された料理)';
 
 export interface RecipeGroup {
   recipeGroupId: string;
@@ -49,4 +51,23 @@ export function sortByCategory(
   const order = (entry: PlanEntry) =>
     FOOD_CATEGORIES.indexOf(getEntryCategory(entry, ingredientMap));
   return [...entries].sort((a, b) => order(a) - order(b));
+}
+
+/** 料理名の解決。マスタの現在の名前 > 削除時に残した名前 > 固定文言 */
+export function resolveRecipeName(
+  group: Pick<RecipeGroup, 'recipeId' | 'entries'>,
+  recipeMap: Map<string, Recipe>,
+): string {
+  const current = group.recipeId ? recipeMap.get(group.recipeId)?.name : undefined;
+  return current ?? group.entries.find((e) => e.recipeName)?.recipeName ?? DELETED_RECIPE_NAME;
+}
+
+/**
+ * 追加済みの料理に入れる(または量を直した)食材のbaseGramsを求める。
+ * 料理全体の量を後から変えても食材どうしの比率が保たれるよう、今の倍率で割り戻す。
+ */
+export function toBaseGrams(groupEntries: PlanEntry[], grams: number): number {
+  const current = groupEntries.reduce((sum, e) => sum + e.grams, 0);
+  const base = groupEntries.reduce((sum, e) => sum + (e.baseGrams ?? e.grams), 0);
+  return current > 0 && base > 0 ? (grams * base) / current : grams;
 }

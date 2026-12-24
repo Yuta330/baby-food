@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Ingredient, PlanEntry } from '../../src/types';
-import { getEntryCategory, sortByCategory, splitMealEntries } from '../../src/utils/mealEntries';
+import type { Ingredient, PlanEntry, Recipe } from '../../src/types';
+import {
+  getEntryCategory,
+  resolveRecipeName,
+  sortByCategory,
+  splitMealEntries,
+  toBaseGrams,
+} from '../../src/utils/mealEntries';
 
 const ingredientMap = new Map<string, Ingredient>([
   ['tofu', { id: 'tofu', name: '豆腐', category: '赤' }],
@@ -51,5 +57,25 @@ describe('sortByCategory', () => {
   it('同じ食品群の中では追加した順を保つ', () => {
     const entries = [entry('1', 'ninjin'), entry('2', 'deleted'), entry('3', 'ninjin')];
     expect(sortByCategory(entries, ingredientMap).map((e) => e.id)).toEqual(['1', '2', '3']);
+  });
+});
+
+describe('resolveRecipeName', () => {
+  it('マスタの名前、削除時に残した名前、固定文言の順に使う', () => {
+    const recipe: Recipe = { id: 'r', name: '新しい名前', items: [] };
+    const named = { recipeId: 'r', entries: [{ ...entry('1', 'kome'), recipeName: '残した名前' }] };
+    expect(resolveRecipeName(named, new Map([['r', recipe]]))).toBe('新しい名前');
+    expect(resolveRecipeName(named, new Map())).toBe('残した名前');
+    expect(resolveRecipeName({ recipeId: 'r', entries: [] }, new Map())).toBe('(削除された料理)');
+  });
+});
+
+describe('toBaseGrams', () => {
+  it('2倍の量にした料理に足す食材は、半分の値を基準にする', () => {
+    expect(toBaseGrams([{ ...entry('1', 'kome'), grams: 40, baseGrams: 20 }], 10)).toBe(5);
+  });
+
+  it('基準が求められないときは入力値をそのまま使う', () => {
+    expect(toBaseGrams([], 10)).toBe(10);
   });
 });

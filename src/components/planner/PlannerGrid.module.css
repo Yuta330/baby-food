@@ -67,12 +67,6 @@
   font-weight: 600;
 }
 
-.group {
-  margin-bottom: 4px;
-  border-radius: 6px;
-  background: var(--subtle);
-}
-
 .row {
   display: flex;
   align-items: center;
@@ -93,14 +87,58 @@
   }
 }
 
-.groupName {
-  composes: row;
+.dish {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--subtle);
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .dish:hover {
+    background: #ececee;
+  }
+}
+
+.dishHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.dishHeader .grams {
+  font-size: 12px;
+}
+
+.dishName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dishItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 8px;
+  margin-top: 3px;
   color: var(--text-muted);
   font-size: 12px;
 }
 
-.groupName svg {
-  margin-left: auto;
+.dishItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dishItem > :first-child {
+  width: 6px;
+  height: 6px;
 }
 
 .name {
@@ -174,7 +212,16 @@
     font-size: 15px;
   }
 
-  .groupName {
+  .dish {
+    padding: 10px;
+  }
+
+  .dishName {
+    font-size: 16px;
+  }
+
+  .dishItems,
+  .dishHeader .grams {
     font-size: 13px;
   }
 }

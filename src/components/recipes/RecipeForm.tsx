@@ -9,7 +9,8 @@ import ui from '../common/ui.module.css';
 
 interface Props {
   ingredients: Ingredient[];
-  initial?: Recipe;
+  initial?: Recipe; // 指定時は編集
+  defaultName?: string; // 追加時の料理名の初期値
   onSave: (name: string, items: RecipeItem[]) => void;
   onCancel: () => void;
 }
@@ -29,12 +30,18 @@ function toRows(items?: RecipeItem[]): Row[] {
   }));
 }
 
-export function RecipeForm({ ingredients, initial, onSave, onCancel }: Props) {
-  const [name, setName] = useState(initial?.name ?? '');
+export function RecipeForm({ ingredients, initial, defaultName = '', onSave, onCancel }: Props) {
+  const [name, setName] = useState(initial?.name ?? defaultName);
   const [rows, setRows] = useState<Row[]>(() => toRows(initial?.items));
 
   const updateRow = (key: string, update: Partial<Row>) =>
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...update } : r)));
+
+  // 食材を選んだときにグラム数が空なら、食材の既定グラム数を入れて入力の手間を減らす
+  const selectIngredient = (row: Row, ingredientId: string) => {
+    const defaultGrams = ingredients.find((i) => i.id === ingredientId)?.defaultGrams;
+    updateRow(row.key, { ingredientId, grams: row.grams || String(defaultGrams ?? '') });
+  };
 
   const removeRow = (key: string) =>
     setRows((prev) => (prev.length <= 1 ? prev : prev.filter((r) => r.key !== key)));
@@ -73,7 +80,7 @@ export function RecipeForm({ ingredients, initial, onSave, onCancel }: Props) {
                 className={ui.input}
                 aria-label="食材"
                 value={row.ingredientId}
-                onChange={(e) => updateRow(row.key, { ingredientId: e.target.value })}
+                onChange={(e) => selectIngredient(row, e.target.value)}
               >
                 <option value="">食材を選択</option>
                 {FOOD_CATEGORIES.map((category) => {

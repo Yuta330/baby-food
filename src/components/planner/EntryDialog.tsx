@@ -5,12 +5,14 @@ import { useAppData } from '../../context/AppDataContext';
 import { formatMonthDay, getAgeInMonths, getDayLabel } from '../../utils/date';
 import { createId } from '../../utils/id';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
-import { getEntryCategory } from '../../utils/mealEntries';
+import { getEntryCategory, toBaseGrams, type RecipeGroup } from '../../utils/mealEntries';
+import { getRecipeCautions, getRecipeUsageMap, searchRecipes } from '../../utils/recipeInsight';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { GramsStepper } from '../common/GramsStepper';
 import { Icon } from '../common/Icon';
 import { Segmented } from '../common/Segmented';
 import { useToast } from '../common/Toast';
+import { RecipeForm } from '../recipes/RecipeForm';
 import styles from './EntryDialog.module.css';
 import ui from '../common/ui.module.css';
 
@@ -20,43 +22,54 @@ type EntryTab = FoodCategory | typeof RECIPE_TAB;
 interface Props {
   weekStartDate: string;
   date: string;
+  today: string;
   mealIndex: number;
   mealEntries: PlanEntry[];
   ingredientMap: Map<string, Ingredient>;
+  effectiveDates: Map<string, string>;
   initial?: PlanEntry; // 指定時は編集
+  group?: RecipeGroup; // 指定時は、献立に入れた料理の中の食材を追加・編集
   onClose: () => void;
 }
 
 interface Option {
   id: string;
   name: string;
-  note?: string;
-  forbidden: boolean;
+  detail?: string;
+  notes: { text: string; tone: 'info' | 'first' | 'danger' }[];
   disabled: boolean;
   defaultGrams: number;
 }
 
+const NOTE_CLASS = { info: ui.badge, first: ui.badgeFirst, danger: ui.badgeDanger };
+
 export function EntryDialog({
   weekStartDate,
   date,
+  today,
   mealIndex,
   mealEntries,
   ingredientMap,
+  effectiveDates,
   initial,
+  group,
   onClose,
 }: Props) {
-  const { data, addEntry, addEntries, updateEntry, deleteEntry } = useAppData();
+  const { data, addEntry, addEntries, addRecipe, updateEntry, deleteEntry } = useAppData();
   const toast = useToast();
   const initialCategory = initial && getEntryCategory(initial, ingredientMap);
 
   const [tab, setTab] = useState<EntryTab>(() => {
     if (initialCategory) return initialCategory;
-    // 追加時は、その食事にまだ入っていない食品群から選べるようにする
+    if (!group) return RECIPE_TAB;
+    // 料理に食材を足すときは、その食事にまだ入っていない食品群から選べるようにする
     const present = new Set(mealEntries.map((e) => getEntryCategory(e, ingredientMap)));
     return FOOD_CATEGORIES.find((c) => !present.has(c)) ?? '赤';
   });
   const [selectedId, setSelectedId] = useState(initial?.ingredientId ?? '');
   const [grams, setGrams] = useState<number | undefined>(initial?.grams);
+  const [query, setQuery] = useState('');
+  const [creatingRecipe, setCreatingRecipe] = useState(false);
 
   const ageMonths = getAgeInMonths(data.settings.babyBirthday, date);
   const isRecipe = tab === RECIPE_TAB;
@@ -70,11 +83,15 @@ export function EntryDialog({
         return {
           id: i.id,
           name: i.name,
-          note:
+          notes:
             status === 'recommended'
-              ? undefined
-              : `${forbidden ? '禁止 ' : ''}${i.minAgeMonths}ヶ月から`,
-          forbidden,
+              ? []
+              : [
+                  {
+                    text: `${forbidden ? '禁止 ' : ''}${i.minAgeMonths}ヶ月から`,
+                    tone: forbidden ? 'danger' : 'info',
+                  },
+                ],
           disabled: forbidden && i.id !== initial?.ingredientId,
           defaultGrams: i.defaultGrams || GRAM_STEP,
         };
@@ -86,30 +103,43 @@ export function EntryDialog({
     );
 
   const recipeOptions = (): Option[] =>
-    data.recipes.map((recipe) => {
+    searchRecipes(
+      data.recipes,
+      query,
+      ingredientMap,
+      getRecipeUsageMap(data.weekPlans, today),
+    ).map((recipe) => {
       const items = availableRecipeItems(recipe.id);
-      const forbiddenNames = items
-        .map((item) => ingredientMap.get(item.ingredientId))
-        .filter((i) => i !== undefined)
-        .filter((i) => getRecommendationStatus(i, ageMonths) === 'forbidden')
-        .map((i) => i.name);
+      const names = (list: Ingredient[]) => list.map((i) => i.name).join('、');
+      const { forbidden, notYetRecommended, firstTime } = getRecipeCautions(
+        recipe,
+        ingredientMap,
+        effectiveDates,
+        ageMonths,
+        date,
+      );
+      const notes: Option['notes'] = [];
+      if (items.length === 0) notes.push({ text: '食材がすべて削除済み', tone: 'info' });
+      if (forbidden.length > 0) notes.push({ text: `禁止: ${names(forbidden)}`, tone: 'danger' });
+      if (notYetRecommended.length > 0) {
+        notes.push({ text: `まだ早い: ${names(notYetRecommended)}`, tone: 'info' });
+      }
+      if (firstTime.length > 0) {
+        notes.push({ text: `はじめて: ${names(firstTime)}`, tone: 'first' });
+      }
       return {
         id: recipe.id,
         name: recipe.name,
-        note:
-          items.length === 0
-            ? '食材がすべて削除済み'
-            : forbiddenNames.length > 0
-              ? `${forbiddenNames.join('、')}が禁止`
-              : undefined,
-        forbidden: forbiddenNames.length > 0,
-        disabled: items.length === 0 || forbiddenNames.length > 0,
+        detail: items.map((item) => ingredientMap.get(item.ingredientId)?.name).join('、'),
+        notes,
+        disabled: items.length === 0 || forbidden.length > 0,
         defaultGrams: items.reduce((sum, item) => sum + item.grams, 0),
       };
     });
 
   const options = isRecipe ? recipeOptions() : ingredientOptions(tab);
-  const canSave = selectedId !== '' && grams !== undefined && grams > 0;
+  const selected = options.find((o) => o.id === selectedId);
+  const canSave = selected !== undefined && !selected.disabled && grams !== undefined && grams > 0;
 
   const handleTabChange = (next: EntryTab) => {
     setTab(next);
@@ -141,34 +171,82 @@ export function EntryDialog({
         ...initial,
         ingredientId: selectedId,
         grams,
-        baseGrams: initial.baseGrams === undefined ? undefined : grams,
+        baseGrams:
+          initial.baseGrams === undefined
+            ? undefined
+            : toBaseGrams(group?.entries.filter((e) => e.id !== initial.id) ?? [], grams),
       });
     } else {
-      addEntry(weekStartDate, date, mealIndex, { id: createId(), ingredientId: selectedId, grams });
+      addEntry(weekStartDate, date, mealIndex, {
+        id: createId(),
+        ingredientId: selectedId,
+        grams,
+        ...(group && {
+          recipeId: group.recipeId,
+          recipeName: group.entries[0].recipeName,
+          recipeGroupId: group.recipeGroupId,
+          baseGrams: toBaseGrams(group.entries, grams),
+        }),
+      });
     }
-    const name = options.find((o) => o.id === selectedId)?.name ?? '食材';
+    const name = selected.name;
     toast(initial ? `${name}を保存しました` : `${name}を追加しました`);
     onClose();
   };
 
+  if (creatingRecipe) {
+    return (
+      <RecipeForm
+        ingredients={data.ingredients}
+        defaultName={query.trim()}
+        onSave={(name, items) => {
+          const recipe = { id: createId(), name, items };
+          addRecipe(recipe);
+          // 登録した料理を選んだ状態で戻り、量を確かめてから献立に追加できるようにする
+          setQuery(name);
+          setSelectedId(recipe.id);
+          setGrams(items.reduce((sum, item) => sum + item.grams, 0));
+          setCreatingRecipe(false);
+        }}
+        onCancel={() => setCreatingRecipe(false)}
+      />
+    );
+  }
+
   return (
     <Dialog
-      title={initial ? '食材を編集' : '食材・料理を追加'}
+      title={initial ? '食材を編集' : group ? '料理に食材を足す' : '料理・食材を追加'}
       description={`${formatMonthDay(date)}(${getDayLabel(date, weekStartDate)}) ${MEAL_LABELS[mealIndex]}`}
       onClose={onClose}
     >
       <Segmented<EntryTab>
         label="種類"
-        options={initial ? FOOD_CATEGORIES : [...FOOD_CATEGORIES, RECIPE_TAB]}
+        options={initial || group ? FOOD_CATEGORIES : [RECIPE_TAB, ...FOOD_CATEGORIES]}
         value={tab}
         onChange={handleTabChange}
       />
+
+      {isRecipe && data.recipes.length > 0 && (
+        <input
+          type="search"
+          className={`${ui.input} ${styles.search}`}
+          aria-label="料理を検索"
+          placeholder="料理名・食材名で検索"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSelectedId('');
+          }}
+        />
+      )}
 
       <div className={styles.options}>
         {options.length === 0 && (
           <p className={styles.empty}>
             {isRecipe
-              ? '料理がまだありません。「料理マスタ」から追加してください。'
+              ? data.recipes.length === 0
+                ? '料理がまだありません。下のボタンから登録できます。'
+                : '見つかりませんでした。下のボタンから新しく登録できます。'
               : 'この食品群の食材がまだありません。「食材マスタ」から追加してください。'}
           </p>
         )}
@@ -184,14 +262,26 @@ export function EntryDialog({
               if (!initial) setGrams(option.defaultGrams);
             }}
           >
-            {option.name}
-            {option.note && (
-              <span className={option.forbidden ? ui.badgeDanger : ui.badge}>{option.note}</span>
-            )}
+            <span className={styles.optionText}>
+              {option.name}
+              {option.detail && <span className={styles.detail}>{option.detail}</span>}
+              {option.notes.map((note) => (
+                <span key={note.text} className={`${NOTE_CLASS[note.tone]} ${styles.note}`}>
+                  {note.text}
+                </span>
+              ))}
+            </span>
             {option.id === selectedId && <Icon name="check" />}
           </button>
         ))}
       </div>
+
+      {isRecipe && (
+        <button type="button" className={styles.create} onClick={() => setCreatingRecipe(true)}>
+          <Icon name="plus" size={14} />
+          新しい料理を登録
+        </button>
+      )}
 
       {selectedId && (
         <div className={styles.grams}>
