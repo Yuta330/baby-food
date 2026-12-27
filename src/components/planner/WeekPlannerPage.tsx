@@ -81,7 +81,6 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
             recipes={data.recipes}
             effectiveDates={effectiveDates}
             mealCountSchedule={data.settings.mealCountSchedule}
-            skippedMeals={data.settings.skippedMeals}
           />
         ))}
       </div>

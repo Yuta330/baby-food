@@ -52,11 +52,6 @@ export function getFruitYogurtSuggestions(ingredients: Ingredient[], recipes: Re
     }));
 }
 
-/** settings.skippedMealsの1件分のキー */
-export function getSkipKey(date: string, weekStartDate: string, mealIndex: number): string {
-  return `${getWeekDates(weekStartDate).indexOf(date)}-${mealIndex}`;
-}
-
 export interface MealSlot {
   id: string;
   date: string;

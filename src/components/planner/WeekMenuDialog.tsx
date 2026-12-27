@@ -20,7 +20,6 @@ import {
   getMenuChanges,
   getMissingRoles,
   getRecipeRole,
-  getSkipKey,
   getWeekSlots,
   recipeKey,
   type DishKey,
@@ -55,9 +54,11 @@ export function WeekMenuDialog({
   effectiveDates,
   onClose,
 }: Props) {
-  const { data, getWeekPlan, addRecipe, setSkippedMeals, updateRecipe, updateWeekMenu } = useAppData();
+  const { data, getWeekPlan, addRecipe, updateRecipe, updateWeekMenu } = useAppData();
   const toast = useToast();
   const [picked, setPicked] = useState<ReadonlySet<DishKey>>(new Set());
+  // 用意しない食事(MealSlot.id)。週ごとに変わるので保存しない
+  const [skippedIds, setSkippedIds] = useState<ReadonlySet<string>>(new Set());
   const [reset, setReset] = useState(false);
   const [menu, setMenu] = useState<WeekMenu | null>(null); // nullの間は料理を選ぶ画面
   const [brush, setBrush] = useState<DishKey>('');
@@ -67,9 +68,7 @@ export function WeekMenuDialog({
   const slots = getWeekSlots(weekStartDate, weekPlan, data.settings.mealCountSchedule);
   const getEntries = ({ date, mealIndex }: MealSlot) =>
     getMealEntries(data.weekPlans, date, mealIndex);
-  const skippedMeals = new Set(data.settings.skippedMeals);
-  const skipKeyOf = ({ date, mealIndex }: MealSlot) => getSkipKey(date, weekStartDate, mealIndex);
-  const isSkipped = (slot: MealSlot) => skippedMeals.has(skipKeyOf(slot));
+  const isSkipped = (slot: MealSlot) => skippedIds.has(slot.id);
   // 終わった日の献立は記録なので、自動では変えない
   const isOpen = (slot: MealSlot) => slot.date >= today && !isSkipped(slot);
   const mealCount = Math.max(...slots.map((s) => s.mealIndex)) + 1;
@@ -309,14 +308,9 @@ export function WeekMenuDialog({
             この週は1日{mealCount}食です。食事の回数は、設定画面の開始日で変えられます。
           </p>
         )}
-        <details className={styles.skip}>
-          <summary>
-            用意しない食事(保育園の昼など): {slots.filter(isSkipped).length || 'なし'}
-            {slots.some(isSkipped) && '食'}
-          </summary>
-          <p className={styles.none}>
-            タップした食事には自動で入れず、足りない表示も出しません。ほかの週の同じ曜日にも使われます。
-          </p>
+        <section className={styles.section}>
+          <h3 className={styles.heading}>用意しない食事(保育園の昼など)</h3>
+          <p className={styles.none}>タップした食事には、自動で料理を入れません。</p>
           <div className={styles.skipGrid}>
             {MEAL_LABELS.slice(0, mealCount).map((label, mealIndex) => (
               <Fragment key={label}>
@@ -332,9 +326,9 @@ export function WeekMenuDialog({
                       aria-label={`${formatMonthDay(date)}(${dayLabel})の${label}は用意しない`}
                       aria-pressed={isSkipped(slot)}
                       onClick={() => {
-                        const next = new Set(skippedMeals);
-                        if (!next.delete(skipKeyOf(slot))) next.add(skipKeyOf(slot));
-                        setSkippedMeals([...next]);
+                        const next = new Set(skippedIds);
+                        if (!next.delete(slot.id)) next.add(slot.id);
+                        setSkippedIds(next);
                       }}
                     >
                       <strong>{Number(date.slice(8))}</strong>
@@ -345,7 +339,7 @@ export function WeekMenuDialog({
               </Fragment>
             ))}
           </div>
-        </details>
+        </section>
         {unsorted.length > 0 && (
           <section className={styles.section}>
             <h3 className={styles.heading}>区分が決まっていない料理</h3>

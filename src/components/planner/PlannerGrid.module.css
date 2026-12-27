@@ -142,19 +142,11 @@
   padding: 0 3px;
 }
 
-.missing,
-.skipped {
+.missing {
   padding: 3px 6px;
   font-size: 12px;
-}
-
-.missing {
   color: var(--danger-text);
   font-weight: 600;
-}
-
-.skipped {
-  color: var(--text-muted);
 }
 
 .add {

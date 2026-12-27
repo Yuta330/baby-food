@@ -35,16 +35,6 @@
   background: var(--subtle);
 }
 
-.skip {
-  margin-bottom: 14px;
-}
-
-.skip summary {
-  padding: 10px 0;
-  font-weight: 500;
-  cursor: pointer;
-}
-
 .skipGrid {
   display: grid;
   grid-template-columns: 44px repeat(7, minmax(0, 1fr));

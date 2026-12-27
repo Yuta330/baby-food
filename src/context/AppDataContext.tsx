@@ -31,7 +31,6 @@ export type Action =
   | { type: 'COPY_WEEK'; sourceWeekStartDate: string; targetWeekStartDate: string }
   | { type: 'SET_BABY_BIRTHDAY'; babyBirthday: string | undefined }
   | { type: 'SET_MEAL_COUNT_SCHEDULE'; schedule: MealCountSchedule }
-  | { type: 'SET_SKIPPED_MEALS'; skippedMeals: string[] }
   | { type: 'ADD_RECIPE'; recipe: Recipe }
   | { type: 'UPDATE_RECIPE'; recipe: Recipe }
   | { type: 'DELETE_RECIPE'; id: string }
@@ -209,8 +208,6 @@ export function appDataReducer(state: AppData, action: Action): AppData {
       return { ...state, settings: { ...state.settings, babyBirthday: action.babyBirthday } };
     case 'SET_MEAL_COUNT_SCHEDULE':
       return { ...state, settings: { ...state.settings, mealCountSchedule: action.schedule } };
-    case 'SET_SKIPPED_MEALS':
-      return { ...state, settings: { ...state.settings, skippedMeals: action.skippedMeals } };
     case 'ADD_RECIPE':
       return { ...state, recipes: [...state.recipes, action.recipe] };
     case 'UPDATE_RECIPE':
@@ -410,7 +407,6 @@ interface AppDataContextValue {
   copyWeek: (sourceWeekStartDate: string, targetWeekStartDate: string) => void;
   setBabyBirthday: (babyBirthday: string | undefined) => void;
   setMealCountSchedule: (schedule: MealCountSchedule) => void;
-  setSkippedMeals: (skippedMeals: string[]) => void;
   addRecipe: (recipe: Recipe) => void;
   updateRecipe: (recipe: Recipe) => void;
   deleteRecipe: (id: string) => void;
@@ -459,7 +455,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'COPY_WEEK', sourceWeekStartDate, targetWeekStartDate }),
     setBabyBirthday: (babyBirthday) => dispatch({ type: 'SET_BABY_BIRTHDAY', babyBirthday }),
     setMealCountSchedule: (schedule) => dispatch({ type: 'SET_MEAL_COUNT_SCHEDULE', schedule }),
-    setSkippedMeals: (skippedMeals) => dispatch({ type: 'SET_SKIPPED_MEALS', skippedMeals }),
     addRecipe: (recipe) => dispatch({ type: 'ADD_RECIPE', recipe }),
     updateRecipe: (recipe) => dispatch({ type: 'UPDATE_RECIPE', recipe }),
     deleteRecipe: (id) => dispatch({ type: 'DELETE_RECIPE', id }),
