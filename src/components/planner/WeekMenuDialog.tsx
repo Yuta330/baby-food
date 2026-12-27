@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import type { Ingredient, MealRole, Recipe } from '../../types';
+import type { Ingredient, MealRole, Recipe, RecipeRole } from '../../types';
 import { MAX_MEALS_PER_DAY, MEAL_LABELS, MEAL_ROLES, OTHER_ROLE } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import {
@@ -10,10 +10,12 @@ import {
   getDayLabel,
   getWeekDates,
 } from '../../utils/date';
+import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
 import { getMealEntries, resolveRecipeName, splitMealEntries } from '../../utils/mealEntries';
 import { getRecipeUsageMap, searchRecipes } from '../../utils/recipeInsight';
 import {
   arrangeWeekMenu,
+  cycleDish,
   getDishKeys,
   getDishRole,
   getFruitYogurtSuggestions,
@@ -28,6 +30,7 @@ import {
 } from '../../utils/weekMenu';
 import { ChoiceChip, ChoiceChips } from '../common/ChoiceChip';
 import { Dialog, DialogFooter } from '../common/Dialog';
+import { Segmented } from '../common/Segmented';
 import { useToast } from '../common/Toast';
 import { ROLE_SHORT } from './roleShort';
 import { RoleSelect } from '../recipes/RoleSelect';
@@ -61,7 +64,9 @@ export function WeekMenuDialog({
   const [skippedIds, setSkippedIds] = useState<ReadonlySet<string>>(new Set());
   const [reset, setReset] = useState(false);
   const [menu, setMenu] = useState<WeekMenu | null>(null); // nullの間は料理を選ぶ画面
-  const [brush, setBrush] = useState<DishKey>('');
+  const [tab, setTab] = useState<RecipeRole>(MEAL_ROLES[0]);
+  // 並べる画面で切り替えられる料理。途中で0食になっても候補に残るよう、開いたときに決める
+  const [candidates, setCandidates] = useState<DishKey[]>([]);
 
   const weekPlan = getWeekPlan(weekStartDate);
   const recipeMap = new Map(data.recipes.map((r) => [r.id, r]));
@@ -104,6 +109,16 @@ export function WeekMenuDialog({
     ingredientMap.get(key.slice('food:'.length))?.name ??
     '(削除された食材)';
 
+  // 前から入っている料理でも、禁止食材を含むものや削除済みのものは、ほかの食事へ広げない
+  const canPlace = (key: DishKey) => {
+    const recipe = findRecipe(key);
+    if (recipe) return !notesOf(recipe).disabled;
+    const food = key.startsWith('food:')
+      ? ingredientMap.get(key.slice('food:'.length))
+      : undefined;
+    return food !== undefined && getRecommendationStatus(food, ageMonths) !== 'forbidden';
+  };
+
   const togglePick = (key: DishKey) =>
     setPicked((prev) => {
       const next = new Set(prev);
@@ -131,29 +146,23 @@ export function WeekMenuDialog({
     );
     const next = auto ? new Map([...current, ...arranged]) : current;
     setMenu(next);
-    setBrush([...picked, ...[...next.values()].flat()][0] ?? '');
+    setCandidates([...new Set([...picked, ...[...next.values()].flat()])].filter(canPlace));
+    setTab(MEAL_ROLES[0]);
   };
 
   if (menu) {
-    const brushes = [...new Set([...picked, ...[...menu.values()].flat()])];
     const countOf = (key: DishKey) =>
       [...menu.values()].filter((keys) => keys.includes(key)).length;
-    const brushRole = getRole(brush);
+    // 区分のわからない料理や単品の食材は「その他」で扱う
+    const isInTab = (key: DishKey) => (getRole(key) ?? OTHER_ROLE) === tab;
+    const hasOther = [...candidates, ...[...menu.values()].flat()].some(
+      (key) => (getRole(key) ?? OTHER_ROLE) === OTHER_ROLE,
+    );
+    const tabCandidates = candidates.filter(isInTab);
 
-    const toggleCell = (slot: MealSlot) => {
+    const changeCell = (slot: MealSlot) => {
       const keys = menu.get(slot.id) ?? [];
-      const next = keys.includes(brush)
-        ? keys.filter((key) => key !== brush)
-        : [
-            // 1食に各区分1品として入れ替える
-            ...keys.filter(
-              (key) =>
-                !brushRole ||
-                brushRole === OTHER_ROLE ||
-                getRole(key) !== brushRole,
-            ),
-            brush,
-          ];
+      const next = cycleDish(keys, tabCandidates, isInTab, tab !== OTHER_ROLE);
       setMenu(new Map(menu).set(slot.id, next));
     };
 
@@ -167,22 +176,24 @@ export function WeekMenuDialog({
       <Dialog
         key="table" // 選ぶ画面のスクロール位置を引き継がない
         title="並びを確認"
-        description="料理を選んでから食事をタップすると、入れ外しできます。同じ区分の料理は入れ替わります。"
+        description="種類を選んで食事をタップすると、料理が順に切り替わります。"
         keepOnBackdrop
         onClose={onClose}
       >
-        <div className={styles.brushes} role="group" aria-label="入れる料理">
-          <ChoiceChips>
-            {brushes.map((key) => (
-              <ChoiceChip
-                key={key}
-                label={`${getName(key)} ${countOf(key)}食`}
-                selected={key === brush}
-                onToggle={() => setBrush(key)}
-              />
-            ))}
-          </ChoiceChips>
-        </div>
+        <Segmented<RecipeRole>
+          label="変更する種類"
+          options={hasOther ? [...MEAL_ROLES, OTHER_ROLE] : MEAL_ROLES}
+          value={tab}
+          onChange={setTab}
+          getLabel={(role) => ROLE_SHORT[role]}
+        />
+        <p className={styles.order}>
+          {tabCandidates.length > 0
+            ? [...tabCandidates.map((key) => `${getName(key)}(${countOf(key)}食)`), 'なし'].join(
+                ' → ',
+              )
+            : 'この種類の料理を選んでいません。「選び直す」から選べます。'}
+        </p>
         <div className={styles.table}>
           {getWeekDates(weekStartDate).map((date) => (
             <div key={date} className={styles.day}>
@@ -211,14 +222,13 @@ export function WeekMenuDialog({
                       aria-label={`${formatMonthDay(date)} ${MEAL_LABELS[slot.mealIndex]}: ${
                         keys.map(getName).join('、') || 'なし'
                       }${status && `(${status})`}`}
-                      aria-pressed={keys.includes(brush)}
-                      disabled={!brush}
-                      onClick={() => toggleCell(slot)}
+                      disabled={tabCandidates.length === 0 && !keys.some(isInTab)}
+                      onClick={() => changeCell(slot)}
                     >
                       {keys.map((key) => (
                         <span
                           key={key}
-                          className={key === brush ? styles.active : undefined}
+                          className={isInTab(key) ? styles.active : undefined}
                         >
                           {getName(key)}
                         </span>

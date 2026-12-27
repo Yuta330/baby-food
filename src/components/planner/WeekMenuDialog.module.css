@@ -88,16 +88,9 @@
   accent-color: var(--primary);
 }
 
-/* 料理が多いときに表が押し出されないよう、選ぶ欄だけ横に送る */
-.brushes {
-  margin: 10px -20px 0;
-  padding: 2px 20px 6px;
-  overflow-x: auto;
-}
-
-.brushes > div {
-  flex-wrap: nowrap;
-  width: max-content;
+.order {
+  min-height: 42px; /* 種類を替えても表の位置が動かないよう、2行分を空けておく */
+  margin-top: 8px;
 }
 
 .table {
@@ -140,13 +133,14 @@
   overflow-wrap: anywhere;
 }
 
-.cell[aria-pressed='true'] {
-  border-color: var(--primary);
-  background: var(--subtle);
-}
-
+/* 選んでいる種類の料理だけを目立たせる */
 .active {
-  font-weight: 700;
+  margin: 0 -3px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-weight: 600;
 }
 
 .back {

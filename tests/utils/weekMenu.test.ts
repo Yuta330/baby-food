@@ -3,6 +3,7 @@ import { appDataReducer } from '../../src/context/AppDataContext';
 import type { Ingredient, MealRole, PlanEntry, Recipe } from '../../src/types';
 import {
   arrangeWeekMenu,
+  cycleDish,
   getDishRole,
   getFruitYogurtSuggestions,
   getMenuChanges,
@@ -115,6 +116,27 @@ describe('getMenuChanges / UPDATE_WEEK_MENU', () => {
     expect(mon.meals[0].entries.slice(0, 2)).toEqual(entries.slice(0, 2));
     expect(mon.meals[0].entries.slice(2)).toMatchObject([{ ingredientId: 'b' }]);
     expect(tue.meals[2].entries).toMatchObject([{ ingredientId: 'a', recipeId: 'r2' }]);
+  });
+});
+
+describe('cycleDish', () => {
+  const isRice = (key: string) => key.startsWith('g');
+
+  it('候補を順に切り替え、最後の次は「なし」、その次は最初に戻る', () => {
+    const cycle = (keys: string[]) => cycleDish(keys, ['g1', 'g2'], isRice, true);
+    const steps = [['m1']];
+    for (let i = 0; i < 4; i++) steps.push(cycle(steps[i]));
+    expect(steps.slice(1)).toEqual([['m1', 'g1'], ['m1', 'g2'], ['m1'], ['m1', 'g1']]);
+  });
+
+  it('候補にない料理は最初の候補に替え、候補がなければ外す', () => {
+    expect(cycleDish(['g9'], ['g1'], isRice, true)).toEqual(['g1']);
+    expect(cycleDish(['g9', 'm1'], [], isRice, true)).toEqual(['m1']);
+  });
+
+  it('replaceAllでなければ、同じ区分のほかの料理は残す', () => {
+    expect(cycleDish(['g1', 'g2'], ['g1', 'g2', 'g3'], isRice, false)).toEqual(['g2', 'g3']);
+    expect(cycleDish(['g1', 'g2'], ['g1', 'g2', 'g3'], isRice, true)).toEqual(['g3']);
   });
 });
 

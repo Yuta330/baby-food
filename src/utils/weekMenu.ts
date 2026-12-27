@@ -135,6 +135,23 @@ export function getDishKeys(entries: PlanEntry[], recipeMap: Map<string, Recipe>
   return [...groupByDish(entries, recipeMap).keys()];
 }
 
+/**
+ * 1食の中の、ある区分の料理を次の候補へ切り替える。最後の候補の次は「なし」になる。
+ * replaceAllなら同じ区分の料理をすべて入れ替え、そうでなければ1品だけを切り替える。
+ */
+export function cycleDish(
+  keys: DishKey[],
+  candidates: DishKey[],
+  isInRole: (key: DishKey) => boolean,
+  replaceAll: boolean,
+): DishKey[] {
+  const current = keys.find(isInRole);
+  const index = current === undefined ? -1 : candidates.indexOf(current);
+  const next = candidates.slice(index + 1).find((key) => !keys.includes(key));
+  const rest = keys.filter((key) => (replaceAll ? !isInRole(key) : key !== current));
+  return next === undefined ? rest : [...rest, next];
+}
+
 export interface MealChange {
   date: string;
   mealIndex: number;
