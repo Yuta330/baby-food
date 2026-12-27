@@ -1,6 +1,7 @@
 import type { Ingredient, Recipe } from '../../types';
 import { formatMonthDay } from '../../utils/date';
 import type { RecipeUsage } from '../../utils/recipeInsight';
+import { getRecipeRole } from '../../utils/weekMenu';
 import { CategoryDot } from '../common/CategoryMark';
 import styles from './RecipeList.module.css';
 import ui from '../common/ui.module.css';
@@ -31,7 +32,9 @@ export function RecipeList({ recipes, ingredients, usage, onEdit, onDelete }: Pr
       {recipes.map((recipe) => (
         <li key={recipe.id} className={`${ui.card} ${styles.card}`}>
           <h2 className={styles.name}>{recipe.name}</h2>
-          <p className={styles.usage}>{formatUsage(usage.get(recipe.id))}</p>
+          <p className={styles.usage}>
+            {getRecipeRole(recipe) ?? '区分なし'}・{formatUsage(usage.get(recipe.id))}
+          </p>
           <ul className={styles.items}>
             {recipe.items.map((item, index) => {
               const ingredient = ingredientMap.get(item.ingredientId);

@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import type { Ingredient, Recipe, RecipeItem } from '../../types';
+import type { Ingredient, Recipe, RecipeItem, RecipeRole } from '../../types';
 import { normalizeText } from '../../utils/recipeInsight';
+import { getRecipeRole } from '../../utils/weekMenu';
 import { IngredientChips } from '../common/ChoiceChip';
 import { Dialog, DialogFooter } from '../common/Dialog';
+import { RoleSelect } from './RoleSelect';
 import styles from './RecipeForm.module.css';
 import ui from '../common/ui.module.css';
 
@@ -10,7 +12,7 @@ interface Props {
   ingredients: Ingredient[];
   initial?: Recipe; // 指定時は編集
   defaultName?: string; // 追加時の料理名の初期値
-  onSave: (name: string, items: RecipeItem[]) => void;
+  onSave: (name: string, items: RecipeItem[], role?: RecipeRole) => void;
   onCancel: () => void;
 }
 
@@ -19,6 +21,8 @@ export function RecipeForm({ ingredients, initial, defaultName = '', onSave, onC
   const [selectedIds, setSelectedIds] = useState(
     () => new Set(initial?.items.map((item) => item.ingredientId)),
   );
+  const [pickedRole, setPickedRole] = useState(initial?.role);
+  const role = pickedRole ?? getRecipeRole({ name });
   const [query, setQuery] = useState('');
 
   // 削除済みの食材は選択肢に出ず外せないため、保存時に取り除く
@@ -40,7 +44,7 @@ export function RecipeForm({ ingredients, initial, defaultName = '', onSave, onC
         className={styles.form}
         onSubmit={(e) => {
           e.preventDefault();
-          if (isValid) onSave(name.trim(), selected.map((i) => ({ ingredientId: i.id })));
+          if (isValid) onSave(name.trim(), selected.map((i) => ({ ingredientId: i.id })), role);
         }}
       >
         <label className={ui.field}>
@@ -52,6 +56,11 @@ export function RecipeForm({ ingredients, initial, defaultName = '', onSave, onC
             onChange={(e) => setName(e.target.value)}
             data-autofocus
           />
+        </label>
+
+        <label className={ui.field}>
+          区分
+          <RoleSelect value={role} onChange={setPickedRole} />
         </label>
 
         <div className={ui.field}>

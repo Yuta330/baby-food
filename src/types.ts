@@ -36,9 +36,16 @@ export interface RecipeItem {
   ingredientId: string;
 }
 
+// 1食を「ご飯+メイン+スープ+果物・ヨーグルト」と考えたときの料理の区分
+export const MEAL_ROLES = ['ご飯', 'メイン', 'スープ', '果物・ヨーグルト'] as const;
+export const OTHER_ROLE = 'その他'; // つかみ食べ用など、毎食は出さない料理
+export type MealRole = (typeof MEAL_ROLES)[number];
+export type RecipeRole = MealRole | typeof OTHER_ROLE;
+
 export interface Recipe {
   id: string;
   name: string;
+  role?: RecipeRole; // 未設定なら料理名から推定する(getRecipeRole)
   items: RecipeItem[];
 }
 

@@ -17,12 +17,17 @@
   gap: 6px;
 }
 
-.copy {
+.arrange {
   margin-left: auto;
 }
 
 @media (max-width: 767px) {
   .range {
     flex: 1 0 100%;
+  }
+
+  /* 1行に収まらない幅で、ボタンの左端をそろえる */
+  .arrange {
+    margin-left: 0;
   }
 }

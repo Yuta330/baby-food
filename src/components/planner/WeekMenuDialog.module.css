@@ -1,0 +1,122 @@
+.hint {
+  color: var(--text-muted);
+}
+
+.scroll {
+  height: min(58dvh, 520px);
+  margin-top: 12px;
+  overflow-y: auto;
+}
+
+.section {
+  margin-bottom: 18px;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.none {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.more {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.unsorted {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.reset {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.reset input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+/* 料理が多いときに表が押し出されないよう、選ぶ欄だけ横に送る */
+.brushes {
+  margin: 10px -20px 0;
+  padding: 2px 20px 6px;
+  overflow-x: auto;
+}
+
+.brushes > div {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+
+.table {
+  height: min(50dvh, 480px);
+  margin-top: 6px;
+  overflow-y: auto;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 34px repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.dayLabel {
+  padding-top: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.dayLabel strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  min-height: 48px;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.cell[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--subtle);
+}
+
+.active {
+  font-weight: 700;
+}
+
+.back {
+  margin-right: auto;
+}

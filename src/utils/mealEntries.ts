@@ -64,6 +64,22 @@ export function resolveRecipeName(
   return current ?? group.entries.find((e) => e.recipeName)?.recipeName ?? DELETED_RECIPE_NAME;
 }
 
+/** 料理を1皿分のエントリにする。マスタから削除済みの食材は除く */
+export function createRecipeEntries(
+  recipe: Recipe,
+  ingredientMap: Map<string, Ingredient>,
+): PlanEntry[] {
+  const recipeGroupId = createId();
+  return recipe.items
+    .filter((item) => ingredientMap.has(item.ingredientId))
+    .map(({ ingredientId }) => ({
+      id: createId(),
+      ingredientId,
+      recipeId: recipe.id,
+      recipeGroupId,
+    }));
+}
+
 /** 指定した日・食事の中身。まだ作られていない日は空 */
 export function getMealEntries(
   weekPlans: WeekPlan[],

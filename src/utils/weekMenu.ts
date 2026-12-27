@@ -1,0 +1,214 @@
+import type {
+  Ingredient,
+  MealCountSchedule,
+  MealRole,
+  PlanEntry,
+  Recipe,
+  RecipeRole,
+  WeekPlan,
+} from '../types';
+import { MEAL_ROLES } from '../types';
+import { getWeekDates } from './date';
+import { createId } from './id';
+import { createRecipeEntries, splitMealEntries } from './mealEntries';
+import { getDefaultMealCount } from './mealSchedule';
+
+const ROLE_PATTERNS: [RecipeRole, RegExp][] = [
+  ['スープ', /スープ|汁|ポタージュ|シチュー/],
+  ['果物・ヨーグルト', /ヨーグルト|フルーツ|果物/],
+  ['ご飯', /飯|ご?はん|粥|かゆ|がゆ|丼|雑炊|おじや|リゾット|おにぎり|うどん|そうめん|パスタ|麺|パン(?!プ)|トースト/],
+];
+
+/** 料理の区分。未設定なら料理名から推定し、わからなければundefined */
+export function getRecipeRole(recipe: Pick<Recipe, 'name' | 'role'>): RecipeRole | undefined {
+  return recipe.role ?? ROLE_PATTERNS.find(([, pattern]) => pattern.test(recipe.name))?.[0];
+}
+
+export interface MealSlot {
+  id: string;
+  date: string;
+  mealIndex: number;
+}
+
+/** その週の食事欄を日付・食事の順に並べる */
+export function getWeekSlots(
+  weekStartDate: string,
+  weekPlan: WeekPlan | undefined,
+  schedule: MealCountSchedule | undefined,
+): MealSlot[] {
+  return getWeekDates(weekStartDate).flatMap((date) => {
+    const day = weekPlan?.days.find((d) => d.date === date);
+    const count = Math.max(day?.meals.length ?? 0, getDefaultMealCount(date, schedule));
+    return Array.from({ length: count }, (_, mealIndex) => ({
+      id: `${date}/${mealIndex}`,
+      date,
+      mealIndex,
+    }));
+  });
+}
+
+/**
+ * 献立に置く1品を表すキー。'recipe:料理id' | 'food:食材id'(単品) |
+ * 'group:recipeGroupId'(マスタから削除された料理)
+ */
+export type DishKey = string;
+/** 食事(MealSlot.id)ごとの料理の並び。保存するまでの下書き */
+export type WeekMenu = Map<string, DishKey[]>;
+
+export const recipeKey = (id: string): DishKey => `recipe:${id}`;
+export const foodKey = (id: string): DishKey => `food:${id}`;
+
+function groupByDish(
+  entries: PlanEntry[],
+  recipeMap: Map<string, Recipe>,
+): Map<DishKey, PlanEntry[]> {
+  const dishes = new Map<DishKey, PlanEntry[]>();
+  const add = (key: DishKey, added: PlanEntry[]) =>
+    dishes.set(key, [...(dishes.get(key) ?? []), ...added]);
+  const { groups, singles } = splitMealEntries(entries);
+  for (const g of groups) {
+    const known = g.recipeId !== undefined && recipeMap.has(g.recipeId);
+    add(known ? recipeKey(g.recipeId!) : `group:${g.recipeGroupId}`, g.entries);
+  }
+  for (const e of singles) add(foodKey(e.ingredientId), [e]);
+  return dishes;
+}
+
+export function getDishKeys(entries: PlanEntry[], recipeMap: Map<string, Recipe>): DishKey[] {
+  return [...groupByDish(entries, recipeMap).keys()];
+}
+
+export interface MealChange {
+  date: string;
+  mealIndex: number;
+  removedEntryIds: string[];
+  addedEntries: PlanEntry[];
+}
+
+/** 下書きと今の献立の差分。残す料理には触れず、その日だけの変更を保つ */
+export function getMenuChanges(
+  slots: MealSlot[],
+  menu: WeekMenu,
+  getEntries: (slot: MealSlot) => PlanEntry[],
+  recipeMap: Map<string, Recipe>,
+  ingredientMap: Map<string, Ingredient>,
+): MealChange[] {
+  const createEntries = (key: DishKey): PlanEntry[] => {
+    const id = key.slice(key.indexOf(':') + 1);
+    if (key.startsWith('food:')) return [{ id: createId(), ingredientId: id }];
+    const recipe = recipeMap.get(id);
+    return recipe ? createRecipeEntries(recipe, ingredientMap) : [];
+  };
+  return slots
+    .map(({ date, mealIndex, id }) => {
+      const current = groupByDish(getEntries({ date, mealIndex, id }), recipeMap);
+      const next = menu.get(id) ?? [];
+      return {
+        date,
+        mealIndex,
+        removedEntryIds: [...current]
+          .filter(([key]) => !next.includes(key))
+          .flatMap(([, entries]) => entries.map((e) => e.id)),
+        addedEntries: next.filter((key) => !current.has(key)).flatMap(createEntries),
+      };
+    })
+    .filter((c) => c.removedEntryIds.length > 0 || c.addedEntries.length > 0);
+}
+
+// 避けたい並びの重み。大きいほど強く避ける
+const SAME_AS_PREVIOUS_MEAL = 10;
+const SAME_AS_PREVIOUS_DAY = 10; // 前の日の同じ食事
+const SAME_DAY = 2;
+
+/** 1つの区分の並びの悪さ */
+function getRepeatCost(slots: MealSlot[], dishes: (DishKey | undefined)[]): number {
+  let cost = 0;
+  for (let i = 0; i < slots.length; i++) {
+    if (!dishes[i]) continue;
+    // 1日は最大3食なので、直前の5食までに前の日の同じ食事が必ず入る
+    for (let j = Math.max(0, i - 5); j < i; j++) {
+      if (dishes[i] !== dishes[j]) continue;
+      if (j === i - 1) cost += SAME_AS_PREVIOUS_MEAL;
+      if (slots[i].date === slots[j].date) cost += SAME_DAY;
+      else if (
+        slots[i].mealIndex === slots[j].mealIndex &&
+        !slots.slice(j + 1, i).some((s) => s.mealIndex === slots[i].mealIndex)
+      ) {
+        cost += SAME_AS_PREVIOUS_DAY;
+      }
+    }
+  }
+  return cost;
+}
+
+/** 区分どうしの組み合わせの偏り。同じ組み合わせが何度も出るほど大きい */
+function getPairCost(a: (DishKey | undefined)[], b: (DishKey | undefined)[]): number {
+  const counts = new Map<string, number>();
+  a.forEach((dish, i) => {
+    if (!dish || !b[i]) return;
+    const pair = `${dish} ${b[i]}`;
+    counts.set(pair, (counts.get(pair) ?? 0) + 1);
+  });
+  return [...counts.values()].reduce((sum, n) => sum + n * n, 0);
+}
+
+/**
+ * 選んだ料理を、区分ごとに1食1品ずつ配置する。その区分がすでに入っている食事には足さない。
+ * 回数の差が最小になるように割り当ててから、2食の入れ替えを繰り返して並びと組み合わせの偏りを減らす。
+ * 乱数を使わないので、同じ選び方なら結果も同じになる。
+ */
+export function arrangeWeekMenu(
+  slots: MealSlot[],
+  current: WeekMenu,
+  picks: ReadonlyMap<MealRole, DishKey[]>,
+  getRole: (key: DishKey) => RecipeRole | undefined,
+  isOpen: (slot: MealSlot) => boolean,
+): WeekMenu {
+  const plans = MEAL_ROLES.filter((role) => (picks.get(role)?.length ?? 0) > 0).map((role) => {
+    const dishes = slots.map((s) => current.get(s.id)?.find((key) => getRole(key) === role));
+    const counts = new Map(picks.get(role)!.map((key) => [key, 0]));
+    for (const key of dishes) {
+      if (key && counts.has(key)) counts.set(key, counts.get(key)! + 1);
+    }
+    const open = slots.flatMap((s, i) => (!dishes[i] && isOpen(s) ? [i] : []));
+    for (const i of open) {
+      const [key, count] = [...counts].reduce((min, item) => (item[1] < min[1] ? item : min));
+      dishes[i] = key;
+      counts.set(key, count + 1);
+    }
+    return { dishes, open };
+  });
+
+  const getCost = (plan: (typeof plans)[number]) =>
+    getRepeatCost(slots, plan.dishes) +
+    plans.reduce((sum, p) => (p === plan ? sum : sum + getPairCost(plan.dishes, p.dishes)), 0);
+
+  for (let improved = true; improved; ) {
+    improved = false;
+    for (const plan of plans) {
+      const { dishes, open } = plan;
+      let cost = getCost(plan);
+      for (const i of open) {
+        for (const j of open) {
+          if (j <= i || dishes[i] === dishes[j]) continue;
+          [dishes[i], dishes[j]] = [dishes[j], dishes[i]];
+          const next = getCost(plan);
+          if (next < cost) {
+            cost = next;
+            improved = true;
+          } else {
+            [dishes[i], dishes[j]] = [dishes[j], dishes[i]];
+          }
+        }
+      }
+    }
+  }
+
+  return new Map(
+    slots.map((slot, i) => {
+      const keys = current.get(slot.id) ?? [];
+      const added = plans.flatMap(({ dishes }) => dishes[i] ?? []);
+      return [slot.id, [...keys, ...added.filter((key) => !keys.includes(key))]];
+    }),
+  );
+}

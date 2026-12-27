@@ -7,11 +7,12 @@ interface Props {
   title: string;
   description?: string;
   onClose: () => void;
+  keepOnBackdrop?: boolean; // 保存前の内容を、外側の押し間違いで失わせたくないとき
   children: ReactNode;
 }
 
 /** 表示したい間だけマウントして使うモーダル。スマホ幅では画面下から出るシートになる */
-export function Dialog({ title, description, onClose, children }: Props) {
+export function Dialog({ title, description, onClose, keepOnBackdrop, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -36,7 +37,7 @@ export function Dialog({ title, description, onClose, children }: Props) {
         onClose();
       }}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !keepOnBackdrop) onClose();
       }}
     >
       <div className={styles.body}>

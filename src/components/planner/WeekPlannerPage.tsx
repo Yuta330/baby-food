@@ -7,6 +7,7 @@ import { summarizeWeek } from '../../utils/summary';
 import { useToast } from '../common/Toast';
 import { DayCard } from './DayCard';
 import { FirstTimeNote } from './FirstTimeNote';
+import { WeekMenuDialog } from './WeekMenuDialog';
 import { WeekSelector } from './WeekSelector';
 import styles from './PlannerGrid.module.css';
 import ui from '../common/ui.module.css';
@@ -22,6 +23,7 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
   const { data, getWeekPlan, copyWeek } = useAppData();
   const toast = useToast();
   const [pickedDate, setPickedDate] = useState(today);
+  const [arranging, setArranging] = useState(false);
   const weekPlan = getWeekPlan(weekStartDate);
   const dates = getWeekDates(weekStartDate);
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
@@ -42,6 +44,7 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
         weekStartDate={weekStartDate}
         onChange={onWeekChange}
         todayWeekStart={todayWeekStart}
+        onArrange={() => setArranging(true)}
         onCopyPreviousWeek={() => {
           copyWeek(previousWeekStartDate, weekStartDate);
           toast('空いている日に先週の内容をコピーしました');
@@ -81,6 +84,15 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
           />
         ))}
       </div>
+      {arranging && (
+        <WeekMenuDialog
+          weekStartDate={weekStartDate}
+          today={today}
+          ingredientMap={ingredientMap}
+          effectiveDates={effectiveDates}
+          onClose={() => setArranging(false)}
+        />
+      )}
     </main>
   );
 }
