@@ -2,7 +2,8 @@ name: Deploy work-branch preview to GitHub Pages
 
 on:
   push:
-    branches-ignore: [main, gh-pages]
+    # Dependabotの更新で、確認中のプレビューが上書きされないようにする
+    branches-ignore: [main, gh-pages, 'dependabot/**']
   workflow_dispatch:
 
 permissions:
