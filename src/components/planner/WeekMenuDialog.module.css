@@ -59,9 +59,9 @@
 }
 
 .skipGrid button[aria-pressed='true'] {
-  background: var(--subtle);
-  color: var(--text-muted);
-  text-decoration: line-through;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-text);
 }
 
 .unsorted {
