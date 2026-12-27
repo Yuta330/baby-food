@@ -1,16 +1,10 @@
-import type { Ingredient } from '../../types';
-import { FOOD_CATEGORIES } from '../../types';
+import { FOOD_CATEGORIES, FOOD_CATEGORY_NAME, type Ingredient } from '../../types';
 import { formatYmd } from '../../utils/date';
 import { hasNoPastRecord } from '../../utils/ingredientHistory';
-import {
-  matchesIngredientFilter,
-  type ExperienceFilter,
-  type RecommendationFilter,
-} from '../../utils/ingredientFilter';
+import { matchesIngredientFilter, type IngredientFilters } from '../../utils/ingredientFilter';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
-import { CategorySection } from '../common/CategorySection';
-import { Icon } from '../common/Icon';
-import styles from './IngredientList.module.css';
+import { CategoryPip } from '../common/CategoryMark';
+import styles from '../common/MasterList.module.css';
 import ui from '../common/ui.module.css';
 
 interface Props {
@@ -18,10 +12,9 @@ interface Props {
   today: string;
   effectiveDates: Map<string, string>;
   ageMonths: number | null;
-  recommendationFilter: RecommendationFilter;
-  experienceFilter: ExperienceFilter;
+  filters: IngredientFilters;
+  query: string; // 検索語。見つからないときの説明に使う
   onEdit: (ingredient: Ingredient) => void;
-  onDelete: (ingredient: Ingredient) => void;
 }
 
 /** 初めて食べた日の説明。自動推定(プランからの算出)と未来の予定は区別して見せる */
@@ -36,85 +29,73 @@ function describeRecord(
   return `${isAutoEstimate ? '推定 ' : ''}${date} にはじめて`;
 }
 
+/** 食品群ごとにまとめた食材の一覧。行を押すと編集する */
 export function IngredientList({
   ingredients,
   today,
   effectiveDates,
   ageMonths,
-  recommendationFilter,
-  experienceFilter,
+  filters,
+  query,
   onEdit,
-  onDelete,
 }: Props) {
-  return (
-    <div className={ui.columns}>
-      {FOOD_CATEGORIES.map((category) => {
-        const categoryItems = ingredients.filter((i) => i.category === category);
-        const enriched = categoryItems.map((ingredient) => {
-          const effectiveDate = effectiveDates.get(ingredient.id);
-          return {
-            ingredient,
-            effectiveDate,
-            isAutoEstimate: !ingredient.firstTriedDate && Boolean(effectiveDate),
-            status: getRecommendationStatus(ingredient, ageMonths),
-            hasNoRecord: hasNoPastRecord(effectiveDate, today),
-          };
-        });
-        const items = enriched.filter(({ status, hasNoRecord }) =>
-          matchesIngredientFilter(status, hasNoRecord, {
-            recommendation: recommendationFilter,
-            experience: experienceFilter,
-          }),
-        );
-        return (
-          <CategorySection key={category} category={category}>
-            {categoryItems.length === 0 ? (
-              <p className={styles.empty}>食材がありません</p>
-            ) : items.length === 0 ? (
-              <p className={styles.empty}>条件に合う食材がありません</p>
-            ) : (
-              <ul>
-                {items.map(({ ingredient, effectiveDate, isAutoEstimate, status, hasNoRecord }) => (
-                  <li key={ingredient.id} className={styles.item}>
-                    <div className={styles.info}>
-                      <div className={styles.nameRow}>
-                        <span className={styles.name}>{ingredient.name}</span>
-                        {status === 'notYetRecommended' && (
-                          <span className={ui.badge}>非推奨 {ingredient.minAgeMonths}ヶ月から</span>
-                        )}
-                        {status === 'forbidden' && (
-                          <span className={ui.badgeDanger}>
-                            禁止 {ingredient.minAgeMonths}ヶ月から
-                          </span>
-                        )}
-                      </div>
-                      <div className={styles.record}>
-                        {describeRecord(effectiveDate, hasNoRecord, isAutoEstimate)}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className={`${ui.iconButton} ${ui.ghost}`}
-                      aria-label={`${ingredient.name}を編集`}
-                      onClick={() => onEdit(ingredient)}
-                    >
-                      <Icon name="pencil" size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`${ui.iconButton} ${ui.ghost}`}
-                      aria-label={`${ingredient.name}を削除`}
-                      onClick={() => onDelete(ingredient)}
-                    >
-                      <Icon name="trash" size={15} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CategorySection>
-        );
-      })}
-    </div>
-  );
+  const rows = ingredients
+    .map((ingredient) => {
+      const effectiveDate = effectiveDates.get(ingredient.id);
+      const hasNoRecord = hasNoPastRecord(effectiveDate, today);
+      return {
+        ingredient,
+        hasNoRecord,
+        status: getRecommendationStatus(ingredient, ageMonths),
+        record: describeRecord(effectiveDate, hasNoRecord, !ingredient.firstTriedDate),
+      };
+    })
+    .filter(({ status, hasNoRecord }) => matchesIngredientFilter(status, hasNoRecord, filters));
+
+  if (rows.length === 0) {
+    return (
+      <p className={`${ui.card} ${ui.empty}`}>
+        {query
+          ? `「${query}」に合う食材がありません`
+          : ingredients.length === 0
+            ? '食材がまだありません'
+            : '条件に合う食材がありません'}
+      </p>
+    );
+  }
+
+  return FOOD_CATEGORIES.map((category) => {
+    const items = rows.filter(({ ingredient }) => ingredient.category === category);
+    if (items.length === 0) return null;
+    return (
+      <section key={category}>
+        <h2 className={styles.heading}>
+          <CategoryPip category={category} label={category} /> {FOOD_CATEGORY_NAME[category]}{' '}
+          <span className={styles.count}>{items.length}品</span>
+        </h2>
+        <ul className={styles.list}>
+          {items.map(({ ingredient, status, record }) => (
+            <li key={ingredient.id}>
+              <button
+                type="button"
+                className={`${styles.row} ${styles.single}`}
+                onClick={() => onEdit(ingredient)}
+              >
+                <span className={styles.name}>{ingredient.name}</span>
+                <span className={styles.usage}>{record}</span>
+                {status !== 'recommended' && (
+                  <span className={styles.items}>
+                    <span className={status === 'forbidden' ? ui.badgeDanger : ui.badge}>
+                      {status === 'forbidden' ? '禁止' : '非推奨'} {ingredient.minAgeMonths}
+                      ヶ月から
+                    </span>
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  });
 }

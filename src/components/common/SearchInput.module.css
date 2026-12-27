@@ -1,0 +1,27 @@
+.search {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.search > input {
+  padding-right: 38px;
+}
+
+.search > input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+}

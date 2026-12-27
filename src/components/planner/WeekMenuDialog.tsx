@@ -34,7 +34,7 @@ import { Dialog, DialogFooter } from '../common/Dialog';
 import { Icon } from '../common/Icon';
 import { Segmented } from '../common/Segmented';
 import { useToast } from '../common/Toast';
-import { ROLE_SHORT } from './roleShort';
+import { ROLE_SHORT } from '../common/roleShort';
 import { RecipeForm } from '../recipes/RecipeForm';
 import { RoleSelect } from '../recipes/RoleSelect';
 import { getRecipeNotes } from './recipeNotes';

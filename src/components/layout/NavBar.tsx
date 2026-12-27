@@ -6,8 +6,7 @@ import styles from './NavBar.module.css';
 
 const TABS: { key: Tab; label: string; shortLabel: string; icon: IconName }[] = [
   { key: 'planner', label: '週間プランナー', shortLabel: 'プランナー', icon: 'calendar' },
-  { key: 'recipes', label: '料理マスタ', shortLabel: '料理', icon: 'bowl' },
-  { key: 'ingredients', label: '食材マスタ', shortLabel: '食材', icon: 'carrot' },
+  { key: 'master', label: '料理・食材', shortLabel: '料理・食材', icon: 'bowl' },
   { key: 'summary', label: '週間サマリー', shortLabel: 'サマリー', icon: 'list' },
   { key: 'settings', label: '設定', shortLabel: '設定', icon: 'sliders' },
 ];

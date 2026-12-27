@@ -27,3 +27,11 @@
     height: 40px;
   }
 }
+
+@media (max-width: 359px) {
+  .item {
+    padding: 0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}

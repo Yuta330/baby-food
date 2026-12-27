@@ -14,6 +14,7 @@ interface Props {
   onSave: (ingredient: Omit<Ingredient, 'id'>) => void;
   onUseExisting?: (ingredient: Ingredient) => void; // 同じ名前の食材を、登録せずにそのまま使う
   onCancel: () => void;
+  onDelete?: () => void; // 指定時は削除ボタンを出す
 }
 
 export function IngredientForm({
@@ -23,6 +24,7 @@ export function IngredientForm({
   onSave,
   onUseExisting,
   onCancel,
+  onDelete,
 }: Props) {
   const [name, setName] = useState(initial?.name ?? defaultName);
   const [category, setCategory] = useState<FoodCategory | undefined>(initial?.category);
@@ -63,7 +65,7 @@ export function IngredientForm({
             className={ui.input}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            data-autofocus
+            data-autofocus={initial ? undefined : true} // 編集では名前を打つとは限らない
           />
         </label>
         {duplicate && (
@@ -122,6 +124,11 @@ export function IngredientForm({
           その月齢までは禁止(記録も不可)
         </label>
         <DialogFooter>
+          {onDelete && (
+            <button type="button" className={ui.danger} data-align="start" onClick={onDelete}>
+              削除
+            </button>
+          )}
           <button type="button" className={ui.button} onClick={onCancel}>
             キャンセル
           </button>

@@ -5,7 +5,7 @@ import { CategoryPip } from './CategoryMark';
 import styles from './CategorySection.module.css';
 import ui from './ui.module.css';
 
-/** 食品群ごとの一覧を入れるカード(食材マスタと週間サマリーで共用) */
+/** 食品群ごとの一覧を入れるカード */
 export function CategorySection({
   category,
   children,

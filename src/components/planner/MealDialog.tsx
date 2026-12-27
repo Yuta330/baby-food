@@ -20,6 +20,7 @@ import {
 } from '../../utils/recipeInsight';
 import { CategoryPip } from '../common/CategoryMark';
 import { ChoiceChip, ChoiceChips, IngredientChips, type ChoiceNote } from '../common/ChoiceChip';
+import { SearchInput } from '../common/SearchInput';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { Icon } from '../common/Icon';
 import { RecipeForm } from '../recipes/RecipeForm';
@@ -172,13 +173,11 @@ export function MealDialog({
         </div>
       )}
 
-      <input
-        type="search"
-        className={ui.input}
-        aria-label="料理・食材を検索"
+      <SearchInput
+        label="料理・食材を検索"
         placeholder="料理名・食材名で絞り込み"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={setQuery}
       />
 
       <div className={styles.choices}>

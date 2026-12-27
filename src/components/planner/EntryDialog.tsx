@@ -133,7 +133,7 @@ export function EntryDialog({
       <div className={styles.options}>
         {options.length === 0 && (
           <p className={styles.empty}>
-            この食品群の食材がまだありません。「食材マスタ」から追加してください。
+            この食品群の食材がまだありません。「料理・食材」の画面から追加してください。
           </p>
         )}
         {options.map((option) => (

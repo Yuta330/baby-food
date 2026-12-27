@@ -3,18 +3,14 @@ import type { Ingredient, WeekPlan } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { createId } from '../../utils/id';
 import { getAgeInMonths, toDateKey } from '../../utils/date';
+import { normalizeText } from '../../utils/recipeInsight';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
-import {
-  DEFAULT_INGREDIENT_FILTERS,
-  type ExperienceFilter,
-  type RecommendationFilter,
-} from '../../utils/ingredientFilter';
+import { DEFAULT_INGREDIENT_FILTERS } from '../../utils/ingredientFilter';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
 import { IngredientFilterBar } from './IngredientFilterBar';
 import { IngredientForm } from './IngredientForm';
 import { IngredientList } from './IngredientList';
-import ui from '../common/ui.module.css';
 
 function countUsage(ingredientId: string, weekPlans: WeekPlan[]): number {
   let count = 0;
@@ -28,42 +24,42 @@ function countUsage(ingredientId: string, weekPlans: WeekPlan[]): number {
   return count;
 }
 
-export function IngredientMasterPage() {
+interface Props {
+  query: string; // 検索語
+  onQueryClear: () => void;
+  adding: boolean; // 追加画面を開いているか
+  onAddClose: () => void;
+}
+
+export function IngredientMasterPage({ query, onQueryClear, adding, onAddClose }: Props) {
   const { data, addIngredient, updateIngredient, deleteIngredient } = useAppData();
   const [editing, setEditing] = useState<Ingredient | null>(null);
-  const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Ingredient | null>(null);
   const toast = useToast();
-  const [recommendationFilter, setRecommendationFilter] = useState<RecommendationFilter>(
-    DEFAULT_INGREDIENT_FILTERS.recommendation,
-  );
-  const [experienceFilter, setExperienceFilter] = useState<ExperienceFilter>(
-    DEFAULT_INGREDIENT_FILTERS.experience,
-  );
+  const [filters, setFilters] = useState(DEFAULT_INGREDIENT_FILTERS);
   const today = toDateKey(new Date());
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const ageMonths = getAgeInMonths(data.settings.babyBirthday, today);
 
+  const keyword = normalizeText(query);
+  const found = data.ingredients.filter((i) => normalizeText(i.name).includes(keyword));
+
   const deletingUsage = deleting ? countUsage(deleting.id, data.weekPlans) : 0;
 
   return (
-    <main className={ui.page}>
-      <div className={ui.pageHeader}>
-        <h1 className={ui.pageTitle}>食材マスタ</h1>
-        <button type="button" className={ui.primary} onClick={() => setAdding(true)}>
-          食材を追加
-        </button>
-      </div>
-
+    <>
       {adding && (
         <IngredientForm
           ingredients={data.ingredients}
+          defaultName={found.length === 0 ? query.trim() : ''} // 探してもなかった食材は、その名前で始める
           onSave={(values) => {
             addIngredient({ id: createId(), ...values });
             toast(`${values.name}を追加しました`);
-            setAdding(false);
+            setFilters(DEFAULT_INGREDIENT_FILTERS); // 追加した食材が隠れないようにする
+            onQueryClear();
+            onAddClose();
           }}
-          onCancel={() => setAdding(false)}
+          onCancel={onAddClose}
         />
       )}
 
@@ -78,25 +74,20 @@ export function IngredientMasterPage() {
             setEditing(null);
           }}
           onCancel={() => setEditing(null)}
+          onDelete={() => setDeleting(editing)}
         />
       )}
 
-      <IngredientFilterBar
-        recommendation={recommendationFilter}
-        experience={experienceFilter}
-        onRecommendationChange={setRecommendationFilter}
-        onExperienceChange={setExperienceFilter}
-      />
+      <IngredientFilterBar filters={filters} onChange={setFilters} />
 
       <IngredientList
-        ingredients={data.ingredients}
+        ingredients={found}
+        query={query.trim()}
         today={today}
         effectiveDates={effectiveDates}
         ageMonths={ageMonths}
-        recommendationFilter={recommendationFilter}
-        experienceFilter={experienceFilter}
+        filters={filters}
         onEdit={setEditing}
-        onDelete={setDeleting}
       />
 
       {deleting && (
@@ -111,10 +102,11 @@ export function IngredientMasterPage() {
           onConfirm={() => {
             deleteIngredient(deleting.id);
             toast(`${deleting.name}を削除しました`);
+            setEditing(null);
           }}
           onClose={() => setDeleting(null)}
         />
       )}
-    </main>
+    </>
   );
 }

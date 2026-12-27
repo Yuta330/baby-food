@@ -7,6 +7,7 @@ import { getRecipeRole } from '../../utils/weekMenu';
 import { IngredientChips } from '../common/ChoiceChip';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { Icon } from '../common/Icon';
+import { SearchInput } from '../common/SearchInput';
 import { IngredientForm } from '../ingredients/IngredientForm';
 import { RoleSelect } from './RoleSelect';
 import styles from './RecipeForm.module.css';
@@ -19,6 +20,7 @@ interface Props {
   defaultRole?: RecipeRole; // 追加時の区分の初期値
   onSave: (name: string, items: RecipeItem[], role?: RecipeRole) => void;
   onCancel: () => void;
+  onDelete?: () => void; // 指定時は削除ボタンを出す
 }
 
 export function RecipeForm({
@@ -28,6 +30,7 @@ export function RecipeForm({
   defaultRole,
   onSave,
   onCancel,
+  onDelete,
 }: Props) {
   const { addIngredient } = useAppData();
   const [name, setName] = useState(initial?.name ?? defaultName);
@@ -95,8 +98,8 @@ export function RecipeForm({
             className={ui.input}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            // 食材の登録から戻ったときは、料理名にフォーカスを移さない
-            data-autofocus={hasCreated ? undefined : true}
+            // 編集や、食材の登録から戻ったときは、料理名を打つとは限らないためフォーカスを移さない
+            data-autofocus={initial || hasCreated ? undefined : true}
           />
         </label>
 
@@ -107,17 +110,11 @@ export function RecipeForm({
 
         <div className={ui.field}>
           使う食材
-          <input
-            type="search"
-            className={ui.input}
-            aria-label="食材を検索"
+          <SearchInput
+            label="食材を検索"
             placeholder="食材名で絞り込み・新規登録"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              // 絞り込みの確定で、料理を保存してしまわないようにする
-              if (e.key === 'Enter') e.preventDefault();
-            }}
+            onChange={setQuery}
           />
           <div className={styles.choices}>
             <IngredientChips ingredients={matched} selectedIds={selectedIds} onToggle={toggle} />
@@ -142,6 +139,11 @@ export function RecipeForm({
         </p>
 
         <DialogFooter>
+          {onDelete && (
+            <button type="button" className={ui.danger} data-align="start" onClick={onDelete}>
+              削除
+            </button>
+          )}
           <button type="button" className={ui.button} onClick={onCancel}>
             キャンセル
           </button>

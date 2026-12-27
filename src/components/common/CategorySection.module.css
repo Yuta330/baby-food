@@ -10,3 +10,13 @@
   font-size: 15px;
   font-weight: 600;
 }
+
+@media (max-width: 767px) {
+  .section {
+    padding: 10px 14px 4px;
+  }
+
+  .title {
+    margin-bottom: 6px;
+  }
+}
