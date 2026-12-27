@@ -105,19 +105,39 @@ describe('findIngredientByName', () => {
 
 describe('summarizeWeek', () => {
   it('食材ごとに食事の数を数え、同じ食事の複数の料理に入っていても1回とする', () => {
-    const rows = summarizeWeek('2026-07-20', week, ingredients, new Map());
-    expect(rows.map((r) => [r.ingredientId, r.count, r.dates])).toEqual([
-      ['egg', 4, ['2026-07-20', '2026-07-22', '2026-07-24']],
-      ['rice', 4, ['2026-07-20', '2026-07-22', '2026-07-24']],
+    const rows = summarizeWeek('2026-07-20', week, ingredients, [omurice, kayu], new Map());
+    expect(rows.map((r) => [r.ingredientId, r.count, r.uses])).toEqual([
+      ['egg', 4, ['オムライス', 'おかゆ']],
+      ['rice', 4, ['オムライス', 'おかゆ']],
     ]);
+  });
+
+  it('料理にせず入れた食材の使い道は「単品」とする', () => {
+    const single: WeekPlan = {
+      weekStartDate: '2026-07-20',
+      days: [
+        { date: '2026-07-20', meals: [{ id: 'm', entries: [{ id: 'e', ingredientId: 'egg' }] }] },
+      ],
+    };
+    const rows = summarizeWeek('2026-07-20', single, ingredients, [], new Map());
+    expect(rows.map((r) => [r.count, r.uses])).toEqual([[1, ['単品']]]);
   });
 });
 
 describe('summarizeWeekDishes', () => {
-  it('料理ごとの回数と日付を回数の多い順にまとめる', () => {
-    expect(summarizeWeekDishes(week, [omurice, kayu])).toEqual([
-      { key: 'omu', name: 'オムライス', count: 3, dates: ['2026-07-20', '2026-07-24'] },
-      { key: 'kayu', name: 'おかゆ', count: 2, dates: ['2026-07-20', '2026-07-22'] },
+  it('料理ごとの食数を、種類の順、同じ種類では多い順にまとめる', () => {
+    const summarize = (omuriceRole: Recipe['role']) =>
+      summarizeWeekDishes(week, [
+        { ...omurice, role: omuriceRole },
+        { ...kayu, role: 'ご飯' },
+      ]).map((r) => [r.name, r.role, r.count]);
+    expect(summarize('ご飯')).toEqual([
+      ['オムライス', 'ご飯', 3],
+      ['おかゆ', 'ご飯', 2],
+    ]);
+    expect(summarize('メイン')).toEqual([
+      ['おかゆ', 'ご飯', 2],
+      ['オムライス', 'メイン', 3],
     ]);
     expect(summarizeWeekDishes(undefined, [])).toEqual([]);
   });

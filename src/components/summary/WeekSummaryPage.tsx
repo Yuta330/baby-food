@@ -4,7 +4,7 @@ import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
 import { WeekSelector } from '../planner/WeekSelector';
 import { DishSummary } from './DishSummary';
 import { SummaryTable } from './SummaryTable';
-import ui from '../common/ui.module.css';
+import styles from './SummaryTable.module.css';
 
 interface Props {
   weekStartDate: string;
@@ -17,13 +17,23 @@ export function WeekSummaryPage({ weekStartDate, onWeekChange, todayWeekStart }:
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const weekPlan = getWeekPlan(weekStartDate);
   const dishes = summarizeWeekDishes(weekPlan, data.recipes);
-  const rows = summarizeWeek(weekStartDate, weekPlan, data.ingredients, effectiveDates);
+  const rows = summarizeWeek(
+    weekStartDate,
+    weekPlan,
+    data.ingredients,
+    data.recipes,
+    effectiveDates,
+  );
 
   return (
-    <main className={ui.page}>
-      <WeekSelector weekStartDate={weekStartDate} onChange={onWeekChange} todayWeekStart={todayWeekStart} />
-      {dishes.length > 0 && <DishSummary rows={dishes} weekStartDate={weekStartDate} />}
-      <SummaryTable rows={rows} weekStartDate={weekStartDate} />
+    <main className={styles.page}>
+      <WeekSelector
+        weekStartDate={weekStartDate}
+        onChange={onWeekChange}
+        todayWeekStart={todayWeekStart}
+      />
+      {dishes.length > 0 && <DishSummary rows={dishes} />}
+      <SummaryTable rows={rows} />
     </main>
   );
 }

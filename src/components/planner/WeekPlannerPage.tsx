@@ -25,7 +25,13 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const ingredientMap = new Map(data.ingredients.map((i) => [i.id, i]));
   const hasMenu = weekPlan?.days.some((d) => d.meals.some((m) => m.entries.length > 0));
-  const firstNames = summarizeWeek(weekStartDate, weekPlan, data.ingredients, effectiveDates)
+  const firstNames = summarizeWeek(
+    weekStartDate,
+    weekPlan,
+    data.ingredients,
+    data.recipes,
+    effectiveDates,
+  )
     .filter((row) => row.isFirstThisWeek)
     .map((row) => row.name);
 

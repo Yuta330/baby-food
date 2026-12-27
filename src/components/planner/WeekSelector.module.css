@@ -26,6 +26,12 @@
     flex: 1 0 100%;
   }
 
+  /* 献立のボタンがない画面では、日付と週の切り替えを1行に収める */
+  .range:has(+ .nav:last-child) {
+    flex: 1 1 auto;
+    font-size: 20px;
+  }
+
   /* 週の切り替えと同じ行の残り幅いっぱいに広げる */
   .arrange {
     flex: 1 1 0;

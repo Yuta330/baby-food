@@ -1,14 +1,17 @@
-import type { FoodCategory, Ingredient, Recipe, WeekPlan } from '../types';
-import { FOOD_CATEGORIES } from '../types';
+import type { FoodCategory, Ingredient, Recipe, RecipeRole, WeekPlan } from '../types';
+import { FOOD_CATEGORIES, MEAL_ROLES, OTHER_ROLE } from '../types';
 import { isDateInWeek } from './date';
 import { resolveRecipeName, splitMealEntries } from './mealEntries';
+import { getRecipeRole } from './weekMenu';
+
+const SINGLE_USE = '単品'; // 料理にせず、そのまま入れた食材の使い道
 
 export interface SummaryRow {
   ingredientId: string;
   name: string;
   category: FoodCategory;
   count: number; // 入っている食事の数
-  dates: string[]; // 登場する日(昇順、重複なし)
+  uses: string[]; // 使う料理の名前(重複なし)
   isFirstThisWeek: boolean;
 }
 
@@ -16,18 +19,25 @@ export function summarizeWeek(
   weekStartDate: string,
   weekPlan: WeekPlan | undefined,
   ingredients: Ingredient[],
+  recipes: Recipe[],
   effectiveDates: Map<string, string>,
 ): SummaryRow[] {
-  const totals = new Map<string, { count: number; dates: string[] }>();
+  const recipeMap = new Map(recipes.map((r) => [r.id, r]));
+  const totals = new Map<string, { count: number; uses: Set<string> }>();
   for (const day of weekPlan?.days ?? []) {
     for (const meal of day.meals) {
       // 1食の中で複数の料理に入っていても1回と数える
       for (const id of new Set(meal.entries.map((e) => e.ingredientId))) {
-        const total = totals.get(id) ?? { count: 0, dates: [] };
+        const total = totals.get(id) ?? { count: 0, uses: new Set() };
         total.count += 1;
-        if (!total.dates.includes(day.date)) total.dates.push(day.date);
         totals.set(id, total);
       }
+      const { groups, singles } = splitMealEntries(meal.entries);
+      for (const group of groups) {
+        const name = resolveRecipeName(group, recipeMap);
+        group.entries.forEach((e) => totals.get(e.ingredientId)?.uses.add(name));
+      }
+      singles.forEach((e) => totals.get(e.ingredientId)?.uses.add(SINGLE_USE));
     }
   }
 
@@ -40,7 +50,8 @@ export function summarizeWeek(
         ingredientId,
         name: ing?.name ?? '(削除された食材)',
         category: ing?.category ?? '緑',
-        ...total,
+        count: total.count,
+        uses: [...total.uses],
         isFirstThisWeek: isDateInWeek(effectiveDates.get(ingredientId), weekStartDate),
       };
     })
@@ -54,11 +65,11 @@ export function summarizeWeek(
 export interface DishSummaryRow {
   key: string;
   name: string;
-  count: number;
-  dates: string[]; // 登場した日(昇順、重複なし)
+  role: RecipeRole;
+  count: number; // 入っている食事の数 = 作る食数
 }
 
-/** その週の献立に入っている料理と回数を、回数の多い順にまとめる */
+/** その週に作る料理と食数を、ご飯・メイン・スープ…の順、同じ種類では食数の多い順にまとめる */
 export function summarizeWeekDishes(
   weekPlan: WeekPlan | undefined,
   recipes: Recipe[],
@@ -70,14 +81,19 @@ export function summarizeWeekDishes(
       for (const group of splitMealEntries(meal.entries).groups) {
         const name = resolveRecipeName(group, recipeMap);
         const key = group.recipeId ?? name;
-        const row = rows.get(key) ?? { key, name, count: 0, dates: [] };
+        const recipe = recipeMap.get(group.recipeId ?? '');
+        const role = getRecipeRole(recipe ?? { name }) ?? OTHER_ROLE;
+        const row = rows.get(key) ?? { key, name, role, count: 0 };
         row.count += 1;
-        if (!row.dates.includes(day.date)) row.dates.push(day.date);
         rows.set(key, row);
       }
     }
   }
+  const roleOrder: RecipeRole[] = [...MEAL_ROLES, OTHER_ROLE];
   return [...rows.values()].sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ja'),
+    (a, b) =>
+      roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role) ||
+      b.count - a.count ||
+      a.name.localeCompare(b.name, 'ja'),
   );
 }
