@@ -8,7 +8,6 @@ import { FirstTimeNote } from './FirstTimeNote';
 import { WeekMenuDialog } from './WeekMenuDialog';
 import { WeekSelector } from './WeekSelector';
 import styles from './PlannerGrid.module.css';
-import ui from '../common/ui.module.css';
 
 interface Props {
   weekStartDate: string;
@@ -35,7 +34,7 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
     [pickedDate, today].find((d) => isDateInWeek(d, weekStartDate)) ?? weekStartDate;
 
   return (
-    <main className={ui.page}>
+    <main className={styles.page}>
       <WeekSelector
         weekStartDate={weekStartDate}
         onChange={onWeekChange}

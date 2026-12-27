@@ -1,3 +1,7 @@
+.page {
+  composes: page from '../common/ui.module.css';
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -155,6 +159,11 @@
 }
 
 @media (max-width: 767px) {
+  .page {
+    gap: 10px;
+    padding-top: 10px;
+  }
+
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -175,7 +184,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 60px;
+    height: 50px;
     padding: 0;
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -198,13 +207,27 @@
     font-weight: 600;
   }
 
+  .dayHeader {
+    padding: 8px 12px 6px;
+  }
+
+  .meal {
+    padding: 6px 4px 0;
+  }
+
   .row {
     min-height: 44px;
     font-size: 15px;
   }
 
+  /* 短い料理は、料理名と食材を1行に収める */
   .dish {
-    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+    min-height: 44px;
+    padding: 6px 10px;
   }
 
   .dishName {
@@ -212,6 +235,7 @@
   }
 
   .dishItems {
+    margin-top: 0;
     font-size: 13px;
   }
 }

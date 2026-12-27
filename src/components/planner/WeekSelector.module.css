@@ -26,8 +26,21 @@
     flex: 1 0 100%;
   }
 
+  /* 週の切り替えと同じ行の残り幅いっぱいに広げる */
   .arrange {
-    flex: 1 0 100%;
-    height: 48px;
+    flex: 1 1 0;
+    margin-left: 0;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 359px) {
+  .arrange {
+    font-size: 12px;
+  }
+
+  .arrange svg {
+    display: none;
   }
 }
