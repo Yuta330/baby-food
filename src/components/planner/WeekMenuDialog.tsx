@@ -315,7 +315,7 @@ export function WeekMenuDialog({
             {slots.some(isSkipped) && '食'}
           </summary>
           <p className={styles.none}>
-            タップした食事には自動で入れず、足りない表示も出しません。毎週同じ設定を使います。
+            タップした食事には自動で入れず、足りない表示も出しません。ほかの週の同じ曜日にも使われます。
           </p>
           <div className={styles.skipGrid}>
             {MEAL_LABELS.slice(0, mealCount).map((label, mealIndex) => (
@@ -329,7 +329,7 @@ export function WeekMenuDialog({
                     <button
                       key={date}
                       type="button"
-                      aria-label={`${dayLabel}曜の${label}は用意しない`}
+                      aria-label={`${formatMonthDay(date)}(${dayLabel})の${label}は用意しない`}
                       aria-pressed={isSkipped(slot)}
                       onClick={() => {
                         const next = new Set(skippedMeals);
@@ -337,6 +337,7 @@ export function WeekMenuDialog({
                         setSkippedMeals([...next]);
                       }}
                     >
+                      <strong>{Number(date.slice(8))}</strong>
                       {dayLabel}
                     </button>
                   );
