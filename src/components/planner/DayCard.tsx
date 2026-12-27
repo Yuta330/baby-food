@@ -10,10 +10,12 @@ import {
   type RecipeGroup,
 } from '../../utils/mealEntries';
 import { getDefaultMealCount } from '../../utils/mealSchedule';
+import { getDishKeys, getDishRole, getMissingRoles, getSkipKey } from '../../utils/weekMenu';
 import { CategoryDot, CategoryPip } from '../common/CategoryMark';
 import { Icon } from '../common/Icon';
 import { EntryDialog } from './EntryDialog';
 import { GroupEntriesDialog } from './GroupEntriesDialog';
+import { ROLE_SHORT } from './roleShort';
 import { MealDialog } from './MealDialog';
 import { RecipeGroupDialog } from './RecipeGroupDialog';
 import styles from './PlannerGrid.module.css';
@@ -29,6 +31,7 @@ interface Props {
   recipes: Recipe[];
   effectiveDates: Map<string, string>;
   mealCountSchedule: MealCountSchedule | undefined;
+  skippedMeals: string[] | undefined;
 }
 
 type OpenDialog =
@@ -50,6 +53,7 @@ export function DayCard({
   recipes,
   effectiveDates,
   mealCountSchedule,
+  skippedMeals,
 }: Props) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const day = weekPlan?.days.find((d) => d.date === date);
@@ -134,6 +138,13 @@ export function DayCard({
         const entries = day?.meals[mealIndex]?.entries ?? [];
         const { groups, singles } = splitMealEntries(entries);
         const categories = new Set(entries.map((e) => getEntryCategory(e, ingredientMap)));
+        const isSkipped = skippedMeals?.includes(getSkipKey(date, weekStartDate, mealIndex));
+        const missing =
+          entries.length > 0 && date >= today
+            ? getMissingRoles(getDishKeys(entries, recipeMap), (key) =>
+                getDishRole(key, recipeMap, ingredientMap),
+              )
+            : [];
 
         return (
           <div key={mealIndex} className={styles.meal}>
@@ -151,6 +162,13 @@ export function DayCard({
 
             <ul>{groups.map((group) => renderGroup(group, mealIndex))}</ul>
             <ul>{sortByCategory(singles, ingredientMap).map((e) => renderEntry(e, mealIndex))}</ul>
+
+            {missing.length > 0 && (
+              <p className={styles.missing}>
+                {missing.map((role) => `${ROLE_SHORT[role]}なし`).join('・')}
+              </p>
+            )}
+            {entries.length === 0 && isSkipped && <p className={styles.skipped}>用意しない食事</p>}
 
             <button
               type="button"

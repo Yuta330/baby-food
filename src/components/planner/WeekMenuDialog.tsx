@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { Ingredient, MealRole, Recipe } from '../../types';
-import { MEAL_LABELS, MEAL_ROLES, OTHER_ROLE } from '../../types';
+import { MAX_MEALS_PER_DAY, MEAL_LABELS, MEAL_ROLES, OTHER_ROLE } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import {
   addDays,
@@ -10,31 +10,34 @@ import {
   getDayLabel,
   getWeekDates,
 } from '../../utils/date';
-import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
 import { getMealEntries, resolveRecipeName, splitMealEntries } from '../../utils/mealEntries';
 import { getRecipeUsageMap, searchRecipes } from '../../utils/recipeInsight';
 import {
   arrangeWeekMenu,
-  foodKey,
   getDishKeys,
+  getDishRole,
+  getFruitYogurtSuggestions,
   getMenuChanges,
+  getMissingRoles,
   getRecipeRole,
+  getSkipKey,
   getWeekSlots,
   recipeKey,
   type DishKey,
   type MealSlot,
   type WeekMenu,
 } from '../../utils/weekMenu';
-import { ChoiceChip, ChoiceChips, IngredientChips } from '../common/ChoiceChip';
+import { ChoiceChip, ChoiceChips } from '../common/ChoiceChip';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { useToast } from '../common/Toast';
+import { ROLE_SHORT } from './roleShort';
 import { RoleSelect } from '../recipes/RoleSelect';
 import { getRecipeNotes } from './recipeNotes';
 import styles from './WeekMenuDialog.module.css';
 import ui from '../common/ui.module.css';
 
 const RECENT_DAYS = 28;
-const FRUIT_ROLE: MealRole = '果物・ヨーグルト';
+const FRUIT_ROLE: MealRole = '果物・ヨーグルト'; // 果物とヨーグルトは必ずセットで1品と数える
 
 interface Props {
   weekStartDate: string;
@@ -52,10 +55,9 @@ export function WeekMenuDialog({
   effectiveDates,
   onClose,
 }: Props) {
-  const { data, getWeekPlan, updateRecipe, updateWeekMenu } = useAppData();
+  const { data, getWeekPlan, addRecipe, setSkippedMeals, updateRecipe, updateWeekMenu } = useAppData();
   const toast = useToast();
   const [picked, setPicked] = useState<ReadonlySet<DishKey>>(new Set());
-  const [showFoods, setShowFoods] = useState(false);
   const [reset, setReset] = useState(false);
   const [menu, setMenu] = useState<WeekMenu | null>(null); // nullの間は料理を選ぶ画面
   const [brush, setBrush] = useState<DishKey>('');
@@ -65,8 +67,12 @@ export function WeekMenuDialog({
   const slots = getWeekSlots(weekStartDate, weekPlan, data.settings.mealCountSchedule);
   const getEntries = ({ date, mealIndex }: MealSlot) =>
     getMealEntries(data.weekPlans, date, mealIndex);
+  const skippedMeals = new Set(data.settings.skippedMeals);
+  const skipKeyOf = ({ date, mealIndex }: MealSlot) => getSkipKey(date, weekStartDate, mealIndex);
+  const isSkipped = (slot: MealSlot) => skippedMeals.has(skipKeyOf(slot));
   // 終わった日の献立は記録なので、自動では変えない
-  const isOpen = ({ date }: MealSlot) => date >= today;
+  const isOpen = (slot: MealSlot) => slot.date >= today && !isSkipped(slot);
+  const mealCount = Math.max(...slots.map((s) => s.mealIndex)) + 1;
   const hasOpenSlot = slots.some(isOpen);
   const hasEntries = slots.some((s) => isOpen(s) && getEntries(s).length > 0);
 
@@ -84,12 +90,7 @@ export function WeekMenuDialog({
 
   const findRecipe = (key: DishKey) =>
     key.startsWith('recipe:') ? recipeMap.get(key.slice('recipe:'.length)) : undefined;
-  const getRole = (key: DishKey) => {
-    const recipe = findRecipe(key);
-    if (recipe) return getRecipeRole(recipe);
-    // 単品の食材は、果物・ヨーグルトとして選んだものだけを区分に数える
-    return key.startsWith('food:') && picked.has(key) ? FRUIT_ROLE : undefined;
-  };
+  const getRole = (key: DishKey) => getDishRole(key, recipeMap, ingredientMap);
 
   const deletedNames = new Map<DishKey, string>(
     slots.flatMap((s) =>
@@ -121,7 +122,15 @@ export function WeekMenuDialog({
     const picks = new Map(
       MEAL_ROLES.map((role) => [role, [...picked].filter((key) => getRole(key) === role)]),
     );
-    const next = auto ? arrangeWeekMenu(slots, current, picks, getRole, isOpen) : current;
+    // 用意しない食事は飛ばし、その前後の食事を続きとみなして並びを決める
+    const arranged = arrangeWeekMenu(
+      slots.filter((s) => !isSkipped(s) || current.get(s.id)!.length > 0),
+      current,
+      picks,
+      getRole,
+      isOpen,
+    );
+    const next = auto ? new Map([...current, ...arranged]) : current;
     setMenu(next);
     setBrush([...picked, ...[...next.values()].flat()][0] ?? '');
   };
@@ -137,18 +146,23 @@ export function WeekMenuDialog({
       const next = keys.includes(brush)
         ? keys.filter((key) => key !== brush)
         : [
-            // ご飯・メイン・スープは1食1品として入れ替える。果物とヨーグルトは両方出せる
+            // 1食に各区分1品として入れ替える
             ...keys.filter(
               (key) =>
                 !brushRole ||
                 brushRole === OTHER_ROLE ||
-                brushRole === FRUIT_ROLE ||
                 getRole(key) !== brushRole,
             ),
             brush,
           ];
       setMenu(new Map(menu).set(slot.id, next));
     };
+
+    const missingOf = (slot: MealSlot) => {
+      const keys = menu.get(slot.id) ?? [];
+      return isSkipped(slot) && keys.length === 0 ? [] : getMissingRoles(keys, getRole);
+    };
+    const lackingCount = slots.filter((s) => s.date >= today && missingOf(s).length > 0).length;
 
     return (
       <Dialog
@@ -183,6 +197,13 @@ export function WeekMenuDialog({
                   const keys = [...(menu.get(slot.id) ?? [])].sort(
                     (a, b) => roleOrder(getRole(a)) - roleOrder(getRole(b)),
                   );
+                  const missing = date >= today ? missingOf(slot) : [];
+                  const status =
+                    keys.length === 0 && isSkipped(slot)
+                      ? '用意しない'
+                      : missing.length === MEAL_ROLES.length
+                        ? '未定'
+                        : missing.map((role) => `${ROLE_SHORT[role]}なし`).join('・');
                   return (
                     <button
                       key={slot.id}
@@ -190,7 +211,7 @@ export function WeekMenuDialog({
                       className={styles.cell}
                       aria-label={`${formatMonthDay(date)} ${MEAL_LABELS[slot.mealIndex]}: ${
                         keys.map(getName).join('、') || 'なし'
-                      }`}
+                      }${status && `(${status})`}`}
                       aria-pressed={keys.includes(brush)}
                       disabled={!brush}
                       onClick={() => toggleCell(slot)}
@@ -203,12 +224,22 @@ export function WeekMenuDialog({
                           {getName(key)}
                         </span>
                       ))}
+                      {status && (
+                        <span className={missing.length > 0 ? styles.missing : styles.none}>
+                          {status}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
             </div>
           ))}
         </div>
+        <p className={lackingCount > 0 ? styles.missing : styles.none} role="status">
+          {lackingCount > 0
+            ? `足りない食事が${lackingCount}食あります(保存はできます)`
+            : '今日以降の食事は、すべてそろっています'}
+        </p>
         <DialogFooter>
           <button
             type="button"
@@ -248,13 +279,15 @@ export function WeekMenuDialog({
             selected={picked.has(key)}
             notes={notes}
             disabled={disabled}
-            onToggle={() => togglePick(key)}
+            onToggle={() => {
+              if (!recipeMap.has(recipe.id)) addRecipe(recipe);
+              togglePick(key);
+            }}
           />
         );
       })}
     </ChoiceChips>
   );
-  const pickedFoods = data.ingredients.filter((i) => picked.has(foodKey(i.id)));
   const canArrange = hasOpenSlot && [...picked].some((key) => getRole(key) !== OTHER_ROLE);
 
   return (
@@ -271,6 +304,47 @@ export function WeekMenuDialog({
           : '終わった週なので、自動では並べられません。'}
       </p>
       <div className={styles.scroll}>
+        {mealCount < MAX_MEALS_PER_DAY && (
+          <p className={styles.mealCount}>
+            この週は1日{mealCount}食です。食事の回数は、設定画面の開始日で変えられます。
+          </p>
+        )}
+        <details className={styles.skip}>
+          <summary>
+            用意しない食事(保育園の昼など): {slots.filter(isSkipped).length || 'なし'}
+            {slots.some(isSkipped) && '食'}
+          </summary>
+          <p className={styles.none}>
+            タップした食事には自動で入れず、足りない表示も出しません。毎週同じ設定を使います。
+          </p>
+          <div className={styles.skipGrid}>
+            {MEAL_LABELS.slice(0, mealCount).map((label, mealIndex) => (
+              <Fragment key={label}>
+                <span>{label}</span>
+                {getWeekDates(weekStartDate).map((date) => {
+                  const slot = slots.find((s) => s.date === date && s.mealIndex === mealIndex);
+                  if (!slot) return <span key={date} />;
+                  const dayLabel = getDayLabel(date, weekStartDate);
+                  return (
+                    <button
+                      key={date}
+                      type="button"
+                      aria-label={`${dayLabel}曜の${label}は用意しない`}
+                      aria-pressed={isSkipped(slot)}
+                      onClick={() => {
+                        const next = new Set(skippedMeals);
+                        if (!next.delete(skipKeyOf(slot))) next.add(skipKeyOf(slot));
+                        setSkippedMeals([...next]);
+                      }}
+                    >
+                      {dayLabel}
+                    </button>
+                  );
+                })}
+              </Fragment>
+            ))}
+          </div>
+        </details>
         {unsorted.length > 0 && (
           <section className={styles.section}>
             <h3 className={styles.heading}>区分が決まっていない料理</h3>
@@ -289,40 +363,24 @@ export function WeekMenuDialog({
         )}
         {[...MEAL_ROLES, OTHER_ROLE].map((role) => {
           const list = recipes.filter((r) => getRecipeRole(r) === role);
+          if (role === FRUIT_ROLE) {
+            list.push(...getFruitYogurtSuggestions(data.ingredients, data.recipes));
+          }
+          const isLacking = role !== OTHER_ROLE && !list.some((r) => picked.has(recipeKey(r.id)));
           if (role === OTHER_ROLE && list.length === 0) return null;
           return (
             <section key={role} className={styles.section} aria-label={role}>
               <h3 className={styles.heading}>
                 {role}
                 {role === OTHER_ROLE && '(次の画面で入れる食事を選びます)'}
+                {isLacking && picked.size > 0 && (
+                  <span className={styles.missing}> まだ選んでいません</span>
+                )}
               </h3>
-              {list.length > 0
-                ? renderChips(list)
-                : role !== FRUIT_ROLE && <p className={styles.none}>登録された料理がありません</p>}
-              {role === FRUIT_ROLE && (
-                <>
-                  {!showFoods && pickedFoods.length > 0 && (
-                    <p className={styles.none}>
-                      食材から: {pickedFoods.map((i) => i.name).join('、')}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    className={styles.more}
-                    aria-expanded={showFoods}
-                    onClick={() => setShowFoods(!showFoods)}
-                  >
-                    {showFoods ? '食材の一覧を閉じる' : '食材から選ぶ'}
-                  </button>
-                  {showFoods && (
-                    <IngredientChips
-                      ingredients={data.ingredients}
-                      selectedIds={new Set(pickedFoods.map((i) => i.id))}
-                      isDisabled={(i) => getRecommendationStatus(i, ageMonths) === 'forbidden'}
-                      onToggle={(i) => togglePick(foodKey(i.id))}
-                    />
-                  )}
-                </>
+              {list.length > 0 ? (
+                renderChips(list)
+              ) : (
+                <p className={styles.none}>登録された料理がありません</p>
               )}
             </section>
           );

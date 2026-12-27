@@ -80,6 +80,7 @@ export interface MealCountSchedule {
 export interface AppSettings {
   babyBirthday?: string; // 'YYYY-MM-DD'
   mealCountSchedule?: MealCountSchedule;
+  skippedMeals?: string[]; // 保育園などで毎週用意しない食事。'曜日(月=0)-mealIndex'の並び
   presetRecommendationsSeeded?: boolean; // 内部マイグレーション用フラグ(UIには出さない)
   kayuRecipeMigrated?: boolean; // 「米(10倍がゆ)」→食材「米」+料理「10倍がゆ」移行済みフラグ(UIには出さない)
 }

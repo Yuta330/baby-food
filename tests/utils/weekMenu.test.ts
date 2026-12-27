@@ -3,7 +3,10 @@ import { appDataReducer } from '../../src/context/AppDataContext';
 import type { Ingredient, MealRole, PlanEntry, Recipe } from '../../src/types';
 import {
   arrangeWeekMenu,
+  getDishRole,
+  getFruitYogurtSuggestions,
   getMenuChanges,
+  getMissingRoles,
   getRecipeRole,
   getWeekSlots,
   type WeekMenu,
@@ -112,5 +115,36 @@ describe('getMenuChanges / UPDATE_WEEK_MENU', () => {
     expect(mon.meals[0].entries.slice(0, 2)).toEqual(entries.slice(0, 2));
     expect(mon.meals[0].entries.slice(2)).toMatchObject([{ ingredientId: 'b' }]);
     expect(tue.meals[2].entries).toMatchObject([{ ingredientId: 'a', recipeId: 'r2' }]);
+  });
+});
+
+describe('区分の過不足', () => {
+  const foods: Ingredient[] = [
+    { id: 'apple', name: 'りんご', category: '緑' },
+    { id: 'thigh', name: '鶏もも肉', category: '赤' },
+    { id: 'kakina', name: 'かき菜', category: '緑' },
+    { id: 'yogurt', name: 'ヨーグルト', category: '赤' },
+  ];
+  const foodMap = new Map(foods.map((i) => [i.id, i]));
+
+  it('果物ごとにヨーグルトとのセットを候補にし、登録済みの果物は出さない', () => {
+    const suggestions = getFruitYogurtSuggestions(foods, []);
+    expect(suggestions.map((r) => r.name)).toEqual(['りんごヨーグルト']);
+    expect(suggestions[0].items.map((i) => i.ingredientId)).toEqual(['apple', 'yogurt']);
+    expect(getFruitYogurtSuggestions(foods, suggestions)).toEqual([]);
+    expect(getFruitYogurtSuggestions(foods.slice(0, 3), [])).toEqual([]);
+  });
+
+  it('足りない区分を返し、区分のわからない料理があるときは返さない', () => {
+    const recipes = new Map<string, Recipe>([
+      ['r', { id: 'r', name: '軟飯', items: [] }],
+      ['x', { id: 'x', name: 'ハンバーグ', items: [] }],
+    ]);
+    const missing = (...keys: string[]) =>
+      getMissingRoles(keys, (key) => getDishRole(key, recipes, foodMap));
+    expect(missing('recipe:r', 'food:apple')).toEqual(['メイン', 'スープ']);
+    expect(missing('recipe:r', 'food:thigh')).toEqual(['メイン', 'スープ', '果物・ヨーグルト']);
+    expect(missing('recipe:r', 'recipe:x')).toEqual([]);
+    expect(missing()).toHaveLength(4);
   });
 });

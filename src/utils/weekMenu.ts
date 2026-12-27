@@ -12,16 +12,49 @@ import { getWeekDates } from './date';
 import { createId } from './id';
 import { createRecipeEntries, splitMealEntries } from './mealEntries';
 import { getDefaultMealCount } from './mealSchedule';
+import { normalizeText } from './recipeInsight';
 
 const ROLE_PATTERNS: [RecipeRole, RegExp][] = [
   ['スープ', /スープ|汁|ポタージュ|シチュー/],
   ['果物・ヨーグルト', /ヨーグルト|フルーツ|果物/],
-  ['ご飯', /飯|ご?はん|粥|かゆ|がゆ|丼|雑炊|おじや|リゾット|おにぎり|うどん|そうめん|パスタ|麺|パン(?!プ)|トースト/],
+  ['ご飯', /飯|ご?はん|粥|かゆ|がゆ|丼|雑炊|おじや|リゾット|おにぎり|うどん|そうめん|パスタ|麺|パン(?!プ)|トースト|^米$/],
 ];
 
 /** 料理の区分。未設定なら料理名から推定し、わからなければundefined */
 export function getRecipeRole(recipe: Pick<Recipe, 'name' | 'role'>): RecipeRole | undefined {
   return recipe.role ?? ROLE_PATTERNS.find(([, pattern]) => pattern.test(recipe.name))?.[0];
+}
+
+const FRUIT_PATTERN =
+  /りんご|林檎|ばなな|いちご|苺|みかん|おれんじ|ぶどう|葡萄|きうい|めろん|すいか|西瓜|まんごー|べりー|さくらんぼ|ぱいなっぷる|ぷるーん|いちじく|びわ|^(桃|もも|梨|なし|柿|かき)$/;
+const isFruit = (i: Ingredient) => i.category === '緑' && FRUIT_PATTERN.test(normalizeText(i.name));
+const isYogurt = (i: Ingredient) => i.name.includes('ヨーグルト');
+
+/**
+ * 果物とヨーグルトは必ずセットで出すため、食材マスタの果物ごとに「りんごヨーグルト」の形の料理を用意する。
+ * 選ばれたときに初めて料理マスタに登録する。同じ果物を使う料理があればそちらを使う。
+ */
+export function getFruitYogurtSuggestions(ingredients: Ingredient[], recipes: Recipe[]): Recipe[] {
+  const yogurt = ingredients.find(isYogurt);
+  if (!yogurt) return [];
+  const used = new Set(
+    recipes
+      .filter((r) => getRecipeRole(r) === '果物・ヨーグルト')
+      .flatMap((r) => r.items.map((item) => item.ingredientId)),
+  );
+  return ingredients
+    .filter((i) => isFruit(i) && !used.has(i.id))
+    .map((i) => ({
+      id: `fruit-yogurt-${i.id}`,
+      name: `${i.name}ヨーグルト`,
+      role: '果物・ヨーグルト',
+      items: [{ ingredientId: i.id }, { ingredientId: yogurt.id }],
+    }));
+}
+
+/** settings.skippedMealsの1件分のキー */
+export function getSkipKey(date: string, weekStartDate: string, mealIndex: number): string {
+  return `${getWeekDates(weekStartDate).indexOf(date)}-${mealIndex}`;
 }
 
 export interface MealSlot {
@@ -72,6 +105,35 @@ function groupByDish(
   }
   for (const e of singles) add(foodKey(e.ingredientId), [e]);
   return dishes;
+}
+
+/** 献立に置いた1品の区分。単品の食材も、果物・ヨーグルトや主食とわかるものは区分に数える */
+export function getDishRole(
+  key: DishKey,
+  recipeMap: Map<string, Recipe>,
+  ingredientMap: Map<string, Ingredient>,
+): RecipeRole | undefined {
+  const id = key.slice(key.indexOf(':') + 1);
+  if (key.startsWith('recipe:')) {
+    const recipe = recipeMap.get(id);
+    return recipe && getRecipeRole(recipe);
+  }
+  const food = key.startsWith('food:') ? ingredientMap.get(id) : undefined;
+  if (!food) return undefined;
+  return isFruit(food) || isYogurt(food) ? '果物・ヨーグルト' : getRecipeRole({ name: food.name });
+}
+
+/**
+ * 1食に足りない区分。区分のわからない料理が入っている間は、
+ * それがどの区分かわからず誤って「なし」と出すおそれがあるため、空を返す。
+ */
+export function getMissingRoles(
+  keys: DishKey[],
+  getRole: (key: DishKey) => RecipeRole | undefined,
+): MealRole[] {
+  if (keys.some((key) => !key.startsWith('food:') && !getRole(key))) return [];
+  const roles = new Set(keys.map(getRole));
+  return MEAL_ROLES.filter((role) => !roles.has(role));
 }
 
 export function getDishKeys(entries: PlanEntry[], recipeMap: Map<string, Recipe>): DishKey[] {
