@@ -19,6 +19,7 @@ interface Props {
   defaultRole?: RecipeRole; // 追加時の区分の初期値
   onSave: (name: string, items: RecipeItem[], role?: RecipeRole) => void;
   onCancel: () => void;
+  onDelete?: () => void; // 指定時は削除ボタンを出す
 }
 
 export function RecipeForm({
@@ -28,6 +29,7 @@ export function RecipeForm({
   defaultRole,
   onSave,
   onCancel,
+  onDelete,
 }: Props) {
   const { addIngredient } = useAppData();
   const [name, setName] = useState(initial?.name ?? defaultName);
@@ -95,8 +97,8 @@ export function RecipeForm({
             className={ui.input}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            // 食材の登録から戻ったときは、料理名にフォーカスを移さない
-            data-autofocus={hasCreated ? undefined : true}
+            // 編集や、食材の登録から戻ったときは、料理名を打つとは限らないためフォーカスを移さない
+            data-autofocus={initial || hasCreated ? undefined : true}
           />
         </label>
 
@@ -142,6 +144,11 @@ export function RecipeForm({
         </p>
 
         <DialogFooter>
+          {onDelete && (
+            <button type="button" className={ui.danger} data-align="start" onClick={onDelete}>
+              削除
+            </button>
+          )}
           <button type="button" className={ui.button} onClick={onCancel}>
             キャンセル
           </button>

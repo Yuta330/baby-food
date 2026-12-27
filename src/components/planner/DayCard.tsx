@@ -15,7 +15,7 @@ import { CategoryDot, CategoryPip } from '../common/CategoryMark';
 import { Icon } from '../common/Icon';
 import { EntryDialog } from './EntryDialog';
 import { GroupEntriesDialog } from './GroupEntriesDialog';
-import { ROLE_SHORT } from './roleShort';
+import { ROLE_SHORT } from '../common/roleShort';
 import { MealDialog } from './MealDialog';
 import { RecipeGroupDialog } from './RecipeGroupDialog';
 import styles from './PlannerGrid.module.css';
