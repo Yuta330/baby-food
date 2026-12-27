@@ -75,13 +75,7 @@ export function MealDialog({
     }
   };
 
-  const copySources = [
-    { label: `前の日の${MEAL_LABELS[mealIndex]}`, date: addDays(date, -1) },
-    {
-      label: `先週${getDayLabel(date, weekStartDate)}曜の${MEAL_LABELS[mealIndex]}`,
-      date: addDays(date, -7),
-    },
-  ]
+  const copySources = [{ label: `前の日の${MEAL_LABELS[mealIndex]}`, date: addDays(date, -1) }]
     .map(({ label, date: sourceDate }) => {
       const source = getMealEntries(data.weekPlans, sourceDate, mealIndex);
       const contents = splitMealEntries(source);

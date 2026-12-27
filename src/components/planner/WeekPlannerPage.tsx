@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { useAppData } from '../../context/AppDataContext';
-import { addDays, getDayLabel, getWeekDates, isDateInWeek, isToday } from '../../utils/date';
+import { getDayLabel, getWeekDates, isDateInWeek, isToday } from '../../utils/date';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
-import { weekPlanHasAnyEntry } from '../../utils/copyWeek';
 import { summarizeWeek } from '../../utils/summary';
-import { useToast } from '../common/Toast';
 import { DayCard } from './DayCard';
 import { FirstTimeNote } from './FirstTimeNote';
 import { WeekMenuDialog } from './WeekMenuDialog';
@@ -20,16 +18,14 @@ interface Props {
 }
 
 export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekStart }: Props) {
-  const { data, getWeekPlan, copyWeek } = useAppData();
-  const toast = useToast();
+  const { data, getWeekPlan } = useAppData();
   const [pickedDate, setPickedDate] = useState(today);
   const [arranging, setArranging] = useState(false);
   const weekPlan = getWeekPlan(weekStartDate);
   const dates = getWeekDates(weekStartDate);
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const ingredientMap = new Map(data.ingredients.map((i) => [i.id, i]));
-  const previousWeekStartDate = addDays(weekStartDate, -7);
-  const canCopyPreviousWeek = weekPlanHasAnyEntry(getWeekPlan(previousWeekStartDate));
+  const hasMenu = weekPlan?.days.some((d) => d.meals.some((m) => m.entries.length > 0));
   const firstNames = summarizeWeek(weekStartDate, weekPlan, data.ingredients, effectiveDates)
     .filter((row) => row.isFirstThisWeek)
     .map((row) => row.name);
@@ -45,11 +41,7 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
         onChange={onWeekChange}
         todayWeekStart={todayWeekStart}
         onArrange={() => setArranging(true)}
-        onCopyPreviousWeek={() => {
-          copyWeek(previousWeekStartDate, weekStartDate);
-          toast('空いている日に先週の内容をコピーしました');
-        }}
-        canCopyPreviousWeek={canCopyPreviousWeek}
+        hasMenu={hasMenu}
       />
       <FirstTimeNote names={firstNames} />
 

@@ -16,17 +16,25 @@ interface Props {
   ingredients: Ingredient[];
   initial?: Recipe; // 指定時は編集
   defaultName?: string; // 追加時の料理名の初期値
+  defaultRole?: RecipeRole; // 追加時の区分の初期値
   onSave: (name: string, items: RecipeItem[], role?: RecipeRole) => void;
   onCancel: () => void;
 }
 
-export function RecipeForm({ ingredients, initial, defaultName = '', onSave, onCancel }: Props) {
+export function RecipeForm({
+  ingredients,
+  initial,
+  defaultName = '',
+  defaultRole,
+  onSave,
+  onCancel,
+}: Props) {
   const { addIngredient } = useAppData();
   const [name, setName] = useState(initial?.name ?? defaultName);
   const [selectedIds, setSelectedIds] = useState(
     () => new Set(initial?.items.map((item) => item.ingredientId)),
   );
-  const [pickedRole, setPickedRole] = useState(initial?.role);
+  const [pickedRole, setPickedRole] = useState(initial?.role ?? defaultRole);
   const role = pickedRole ?? getRecipeRole({ name });
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false); // 新しい食材の登録中

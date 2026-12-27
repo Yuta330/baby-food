@@ -26,8 +26,8 @@
     flex: 1 0 100%;
   }
 
-  /* 1行に収まらない幅で、ボタンの左端をそろえる */
   .arrange {
-    margin-left: 0;
+    flex: 1 0 100%;
+    height: 48px;
   }
 }

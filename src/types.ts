@@ -38,7 +38,7 @@ export interface RecipeItem {
 
 // 1食を「ご飯+メイン+スープ+果物・ヨーグルト」と考えたときの料理の区分
 export const MEAL_ROLES = ['ご飯', 'メイン', 'スープ', '果物・ヨーグルト'] as const;
-export const OTHER_ROLE = 'その他'; // つかみ食べ用など、毎食は出さない料理
+export const OTHER_ROLE = 'その他' as const; // つかみ食べ用など、毎食は出さない料理
 export type MealRole = (typeof MEAL_ROLES)[number];
 export type RecipeRole = MealRole | typeof OTHER_ROLE;
 

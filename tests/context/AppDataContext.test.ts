@@ -89,18 +89,6 @@ describe('appDataReducer / UPDATE_ENTRY・DELETE_ENTRY', () => {
   });
 });
 
-describe('appDataReducer / COPY_WEEK', () => {
-  it('コピー元の週が存在しない場合はstateを変更しない(no-op)', () => {
-    const state = emptyState();
-    const next = appDataReducer(state, {
-      type: 'COPY_WEEK',
-      sourceWeekStartDate: '2026-07-13',
-      targetWeekStartDate: '2026-07-20',
-    });
-    expect(next).toBe(state);
-  });
-});
-
 describe('appDataReducer / 料理と献立の連動', () => {
   const at = { weekStartDate: '2026-07-20', date: '2026-07-22', mealIndex: 0 };
   const recipe = { id: 'r1', name: 'おやき', items: [{ ingredientId: 'a' }] };
