@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Ingredient, PlanEntry, Recipe, WeekPlan } from '../../src/types';
-import { getRecipeCautions, getRecipeUsageMap, searchRecipes } from '../../src/utils/recipeInsight';
+import {
+  findIngredientByName,
+  getRecipeCautions,
+  getRecipeUsageMap,
+  searchRecipes,
+} from '../../src/utils/recipeInsight';
 import { summarizeWeek, summarizeWeekDishes } from '../../src/utils/summary';
 
 const ingredients: Ingredient[] = [
@@ -87,6 +92,14 @@ describe('searchRecipes', () => {
     expect(search('トースト')).toEqual(['toast']);
     expect(search(' たまご ')).toEqual(['omu']);
     expect(search('タマゴ')).toEqual(['omu']);
+  });
+});
+
+describe('findIngredientByName', () => {
+  it('ひらがな・カタカナや全角半角の違いを無視し、部分一致や空欄は一致としない', () => {
+    expect(findIngredientByName(ingredients, ' タマゴ ')?.id).toBe('egg');
+    expect(findIngredientByName(ingredients, 'たま')).toBeUndefined();
+    expect(findIngredientByName(ingredients, ' ')).toBeUndefined();
   });
 });
 

@@ -3,7 +3,7 @@ import styles from './Segmented.module.css';
 interface Props<T extends string> {
   label: string;
   options: readonly T[];
-  value: T;
+  value: T | undefined; // undefinedは未選択
   onChange: (value: T) => void;
 }
 
