@@ -67,6 +67,15 @@ export function normalizeText(text: string): string {
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 
+/** 表記の違い(全角半角・大文字小文字・ひらがなカタカナ)を無視して、同じ名前の食材を探す */
+export function findIngredientByName(
+  ingredients: Ingredient[],
+  name: string,
+): Ingredient | undefined {
+  const target = normalizeText(name);
+  return target ? ingredients.find((i) => normalizeText(i.name) === target) : undefined;
+}
+
 /** 料理名か食材名に検索語を含む料理を、usageの回数が多い順、最近の順(未使用は末尾で元の順)に返す */
 export function searchRecipes(
   recipes: Recipe[],

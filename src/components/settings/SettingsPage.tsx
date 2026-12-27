@@ -10,7 +10,8 @@ export function SettingsPage({ today }: { today: string }) {
   const schedule = data.settings.mealCountSchedule ?? {};
   const scheduleInvalid =
     !!schedule.thirdMealStartDate &&
-    (!schedule.secondMealStartDate || schedule.thirdMealStartDate < schedule.secondMealStartDate);
+    !!schedule.secondMealStartDate &&
+    schedule.thirdMealStartDate < schedule.secondMealStartDate;
 
   return (
     <main className={ui.page}>

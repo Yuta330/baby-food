@@ -7,13 +7,13 @@ import { createId } from '../../utils/id';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
 import {
   copyMealEntries,
+  createRecipeEntries,
   getEntryCategory,
   getMealEntries,
   resolveRecipeName,
   splitMealEntries,
 } from '../../utils/mealEntries';
 import {
-  getRecipeCautions,
   getRecipeUsageMap,
   normalizeText,
   searchRecipes,
@@ -23,6 +23,7 @@ import { ChoiceChip, ChoiceChips, IngredientChips, type ChoiceNote } from '../co
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { Icon } from '../common/Icon';
 import { RecipeForm } from '../recipes/RecipeForm';
+import { getRecipeNotes } from './recipeNotes';
 import styles from './MealDialog.module.css';
 import ui from '../common/ui.module.css';
 
@@ -74,18 +75,6 @@ export function MealDialog({
     }
   };
 
-  const createRecipeEntries = (recipe: Recipe, isAvailable: (id: string) => boolean) => {
-    const recipeGroupId = createId();
-    return recipe.items
-      .filter((item) => isAvailable(item.ingredientId))
-      .map(({ ingredientId }) => ({
-        id: createId(),
-        ingredientId,
-        recipeId: recipe.id,
-        recipeGroupId,
-      }));
-  };
-
   const copySources = [
     { label: `前の日の${MEAL_LABELS[mealIndex]}`, date: addDays(date, -1) },
     {
@@ -109,25 +98,8 @@ export function MealDialog({
     })
     .filter(({ names }) => names !== '');
 
-  const getRecipeNotes = (recipe: Recipe): { notes: ChoiceNote[]; disabled: boolean } => {
-    const names = (list: Ingredient[]) => list.map((i) => i.name).join('、');
-    const { forbidden, notYetRecommended, firstTime } = getRecipeCautions(
-      recipe,
-      ingredientMap,
-      effectiveDates,
-      ageMonths,
-      date,
-    );
-    const isEmpty = !recipe.items.some((item) => ingredientMap.has(item.ingredientId));
-    const notes: ChoiceNote[] = [];
-    if (isEmpty) notes.push({ text: '食材がすべて削除済み', tone: 'info' });
-    if (forbidden.length > 0) notes.push({ text: `禁止: ${names(forbidden)}`, tone: 'danger' });
-    if (notYetRecommended.length > 0) {
-      notes.push({ text: `まだ早い: ${names(notYetRecommended)}`, tone: 'info' });
-    }
-    if (firstTime.length > 0) notes.push({ text: `はじめて: ${names(firstTime)}`, tone: 'first' });
-    return { notes, disabled: isEmpty || forbidden.length > 0 };
-  };
+  const notesOf = (recipe: Recipe) =>
+    getRecipeNotes(recipe, ingredientMap, effectiveDates, ageMonths, date);
 
   const getIngredientNotes = (ingredient: Ingredient): ChoiceNote[] => {
     const notes: ChoiceNote[] = [];
@@ -163,12 +135,12 @@ export function MealDialog({
       <RecipeForm
         ingredients={data.ingredients}
         defaultName={query.trim()}
-        onSave={(name, items) => {
-          const recipe = { id: createId(), name, items };
+        onSave={(name, items, role) => {
+          const recipe = { id: createId(), name, items, role };
           addRecipe(recipe);
           // 禁止食材を含む料理は登録だけにして、献立には入れない
-          if (!getRecipeNotes(recipe).disabled) {
-            add(createRecipeEntries(recipe, () => true));
+          if (!notesOf(recipe).disabled) {
+            add(createRecipeEntries(recipe, ingredientMap));
             setQuery('');
           } else {
             setQuery(name);
@@ -219,7 +191,7 @@ export function MealDialog({
         <h3 className={styles.heading}>料理</h3>
         <ChoiceChips>
           {visibleRecipes.map((recipe) => {
-            const { notes, disabled } = getRecipeNotes(recipe);
+            const { notes, disabled } = notesOf(recipe);
             const current = groups.filter((g) => g.recipeId === recipe.id).flatMap((g) => g.entries);
             return (
               <ChoiceChip
@@ -229,9 +201,7 @@ export function MealDialog({
                 notes={notes}
                 disabled={disabled && current.length === 0}
                 onToggle={() =>
-                  toggle(recipe.id, current, () =>
-                    createRecipeEntries(recipe, (id) => ingredientMap.has(id)),
-                  )
+                  toggle(recipe.id, current, () => createRecipeEntries(recipe, ingredientMap))
                 }
               />
             );

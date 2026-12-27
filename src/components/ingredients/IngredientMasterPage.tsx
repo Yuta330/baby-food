@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FoodCategory, Ingredient, WeekPlan } from '../../types';
+import type { Ingredient, WeekPlan } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { createId } from '../../utils/id';
 import { getAgeInMonths, toDateKey } from '../../utils/date';
@@ -57,16 +57,10 @@ export function IngredientMasterPage() {
 
       {adding && (
         <IngredientForm
-          onSave={(name, category: FoodCategory, firstTriedDate, minAgeMonths, prohibited) => {
-            addIngredient({
-              id: createId(),
-              name,
-              category,
-              firstTriedDate,
-              minAgeMonths,
-              prohibited,
-            });
-            toast(`${name}を追加しました`);
+          ingredients={data.ingredients}
+          onSave={(values) => {
+            addIngredient({ id: createId(), ...values });
+            toast(`${values.name}を追加しました`);
             setAdding(false);
           }}
           onCancel={() => setAdding(false)}
@@ -76,17 +70,11 @@ export function IngredientMasterPage() {
       {editing && (
         <IngredientForm
           key={editing.id}
+          ingredients={data.ingredients}
           initial={editing}
-          onSave={(name, category, firstTriedDate, minAgeMonths, prohibited) => {
-            updateIngredient({
-              id: editing.id,
-              name,
-              category,
-              firstTriedDate,
-              minAgeMonths,
-              prohibited,
-            });
-            toast(`${name}を保存しました`);
+          onSave={(values) => {
+            updateIngredient({ id: editing.id, ...values });
+            toast(`${values.name}を保存しました`);
             setEditing(null);
           }}
           onCancel={() => setEditing(null)}

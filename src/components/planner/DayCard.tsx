@@ -10,10 +10,12 @@ import {
   type RecipeGroup,
 } from '../../utils/mealEntries';
 import { getDefaultMealCount } from '../../utils/mealSchedule';
+import { getDishKeys, getDishRole, getMissingRoles } from '../../utils/weekMenu';
 import { CategoryDot, CategoryPip } from '../common/CategoryMark';
 import { Icon } from '../common/Icon';
 import { EntryDialog } from './EntryDialog';
 import { GroupEntriesDialog } from './GroupEntriesDialog';
+import { ROLE_SHORT } from './roleShort';
 import { MealDialog } from './MealDialog';
 import { RecipeGroupDialog } from './RecipeGroupDialog';
 import styles from './PlannerGrid.module.css';
@@ -134,6 +136,12 @@ export function DayCard({
         const entries = day?.meals[mealIndex]?.entries ?? [];
         const { groups, singles } = splitMealEntries(entries);
         const categories = new Set(entries.map((e) => getEntryCategory(e, ingredientMap)));
+        const missing =
+          entries.length > 0 && date >= today
+            ? getMissingRoles(getDishKeys(entries, recipeMap), (key) =>
+                getDishRole(key, recipeMap, ingredientMap),
+              )
+            : [];
 
         return (
           <div key={mealIndex} className={styles.meal}>
@@ -151,6 +159,12 @@ export function DayCard({
 
             <ul>{groups.map((group) => renderGroup(group, mealIndex))}</ul>
             <ul>{sortByCategory(singles, ingredientMap).map((e) => renderEntry(e, mealIndex))}</ul>
+
+            {missing.length > 0 && (
+              <p className={styles.missing}>
+                {missing.map((role) => `${ROLE_SHORT[role]}なし`).join('・')}
+              </p>
+            )}
 
             <button
               type="button"

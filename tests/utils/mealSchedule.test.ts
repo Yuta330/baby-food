@@ -22,6 +22,12 @@ describe('getDefaultMealCount', () => {
     expect(getDefaultMealCount('2026-08-31', schedule)).toBe(2);
   });
 
+  it('secondMealStartDateが未設定でも、thirdMealStartDate当日から3', () => {
+    const schedule = { thirdMealStartDate: '2026-09-01' };
+    expect(getDefaultMealCount('2026-09-01', schedule)).toBe(3);
+    expect(getDefaultMealCount('2026-08-31', schedule)).toBe(1);
+  });
+
   it('thirdMealStartDateがsecondMealStartDateより前(無効)なら3にはならない', () => {
     const schedule = { secondMealStartDate: '2026-08-01', thirdMealStartDate: '2026-07-01' };
     expect(getDefaultMealCount('2026-09-01', schedule)).toBe(2);

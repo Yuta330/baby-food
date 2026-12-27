@@ -4,6 +4,24 @@
   gap: 14px;
 }
 
+.duplicate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--danger-text);
+}
+
+.duplicate button {
+  color: var(--text);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .checkboxField {
   display: flex;
   align-items: center;

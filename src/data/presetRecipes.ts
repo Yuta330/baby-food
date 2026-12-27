@@ -6,6 +6,7 @@ export const presetRecipes: Recipe[] = [
   {
     id: 'preset-recipe-kayu',
     name: '10倍がゆ',
+    role: 'ご飯',
     items: [{ ingredientId: 'preset-kayu' }],
   },
 ];

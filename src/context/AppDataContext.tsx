@@ -14,6 +14,7 @@ import { presetRecipes } from '../data/presetRecipes';
 import { getWeekDates } from '../utils/date';
 import { createId } from '../utils/id';
 import { fillEmptyDaysFromWeek } from '../utils/copyWeek';
+import type { MealChange } from '../utils/weekMenu';
 
 const STORAGE_KEY = `babyFoodApp.v2${import.meta.env.VITE_STORAGE_KEY_SUFFIX ?? ''}`;
 const LEGACY_STORAGE_KEY = 'babyFoodApp.v1';
@@ -26,6 +27,7 @@ export type Action =
   | { type: 'ADD_ENTRIES'; weekStartDate: string; date: string; mealIndex: number; entries: PlanEntry[] }
   | { type: 'UPDATE_ENTRY'; weekStartDate: string; date: string; mealIndex: number; entry: PlanEntry }
   | { type: 'DELETE_ENTRY'; weekStartDate: string; date: string; mealIndex: number; entryId: string }
+  | { type: 'UPDATE_WEEK_MENU'; weekStartDate: string; changes: MealChange[] }
   | { type: 'COPY_WEEK'; sourceWeekStartDate: string; targetWeekStartDate: string }
   | { type: 'SET_BABY_BIRTHDAY'; babyBirthday: string | undefined }
   | { type: 'SET_MEAL_COUNT_SCHEDULE'; schedule: MealCountSchedule }
@@ -170,6 +172,25 @@ export function appDataReducer(state: AppData, action: Action): AppData {
               ...meal,
               entries: meal.entries.filter((e) => e.id !== action.entryId),
             })),
+          ),
+        ),
+      };
+    case 'UPDATE_WEEK_MENU':
+      return {
+        ...state,
+        weekPlans: withWeekPlan(state.weekPlans, action.weekStartDate, (weekPlan) =>
+          action.changes.reduce(
+            (plan, change) =>
+              updateDay(plan, change.date, (day) =>
+                updateMealAt(day, change.mealIndex, (meal) => ({
+                  ...meal,
+                  entries: [
+                    ...meal.entries.filter((e) => !change.removedEntryIds.includes(e.id)),
+                    ...change.addedEntries,
+                  ],
+                })),
+              ),
+            weekPlan,
           ),
         ),
       };
@@ -382,6 +403,7 @@ interface AppDataContextValue {
   addEntries: (weekStartDate: string, date: string, mealIndex: number, entries: PlanEntry[]) => void;
   updateEntry: (weekStartDate: string, date: string, mealIndex: number, entry: PlanEntry) => void;
   deleteEntry: (weekStartDate: string, date: string, mealIndex: number, entryId: string) => void;
+  updateWeekMenu: (weekStartDate: string, changes: MealChange[]) => void;
   copyWeek: (sourceWeekStartDate: string, targetWeekStartDate: string) => void;
   setBabyBirthday: (babyBirthday: string | undefined) => void;
   setMealCountSchedule: (schedule: MealCountSchedule) => void;
@@ -427,6 +449,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'UPDATE_ENTRY', weekStartDate, date, mealIndex, entry }),
     deleteEntry: (weekStartDate, date, mealIndex, entryId) =>
       dispatch({ type: 'DELETE_ENTRY', weekStartDate, date, mealIndex, entryId }),
+    updateWeekMenu: (weekStartDate, changes) =>
+      dispatch({ type: 'UPDATE_WEEK_MENU', weekStartDate, changes }),
     copyWeek: (sourceWeekStartDate, targetWeekStartDate) =>
       dispatch({ type: 'COPY_WEEK', sourceWeekStartDate, targetWeekStartDate }),
     setBabyBirthday: (babyBirthday) => dispatch({ type: 'SET_BABY_BIRTHDAY', babyBirthday }),

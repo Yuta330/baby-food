@@ -1,31 +1,44 @@
 import { useState } from 'react';
 import type { FoodCategory, Ingredient } from '../../types';
 import { FOOD_CATEGORIES } from '../../types';
+import { findIngredientByName } from '../../utils/recipeInsight';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { Segmented } from '../common/Segmented';
 import styles from './IngredientForm.module.css';
 import ui from '../common/ui.module.css';
 
 interface Props {
+  ingredients: Ingredient[]; // 同じ名前の食材がないかの確認に使う
   initial?: Ingredient;
-  onSave: (
-    name: string,
-    category: FoodCategory,
-    firstTriedDate?: string,
-    minAgeMonths?: number,
-    prohibited?: boolean,
-  ) => void;
+  defaultName?: string; // 追加時の食材名の初期値
+  onSave: (ingredient: Omit<Ingredient, 'id'>) => void;
+  onUseExisting?: (ingredient: Ingredient) => void; // 同じ名前の食材を、登録せずにそのまま使う
   onCancel: () => void;
 }
 
-export function IngredientForm({ initial, onSave, onCancel }: Props) {
-  const [name, setName] = useState(initial?.name ?? '');
-  const [category, setCategory] = useState<FoodCategory>(initial?.category ?? '赤');
+export function IngredientForm({
+  ingredients,
+  initial,
+  defaultName = '',
+  onSave,
+  onUseExisting,
+  onCancel,
+}: Props) {
+  const [name, setName] = useState(initial?.name ?? defaultName);
+  const [category, setCategory] = useState<FoodCategory | undefined>(initial?.category);
   const [firstTriedDate, setFirstTriedDate] = useState(initial?.firstTriedDate ?? '');
   const [minAgeMonths, setMinAgeMonths] = useState(initial?.minAgeMonths?.toString() ?? '');
   const [prohibited, setProhibited] = useState(initial?.prohibited ?? false);
 
-  const isValid = name.trim().length > 0;
+  // 名前を変えない編集では確認しない(以前から重複している食材も、日付などは直せるようにする)
+  const duplicate =
+    name.trim() === initial?.name
+      ? undefined
+      : findIngredientByName(
+          ingredients.filter((i) => i.id !== initial?.id),
+          name,
+        );
+  const isValid = name.trim().length > 0 && category !== undefined && !duplicate;
 
   return (
     <Dialog title={initial ? '食材を編集' : '食材を追加'} onClose={onCancel}>
@@ -34,13 +47,13 @@ export function IngredientForm({ initial, onSave, onCancel }: Props) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!isValid) return;
-          onSave(
-            name.trim(),
+          onSave({
+            name: name.trim(),
             category,
-            firstTriedDate || undefined,
-            minAgeMonths ? Number(minAgeMonths) : undefined,
-            minAgeMonths ? prohibited : false,
-          );
+            firstTriedDate: firstTriedDate || undefined,
+            minAgeMonths: minAgeMonths ? Number(minAgeMonths) : undefined,
+            prohibited: minAgeMonths ? prohibited : false,
+          });
         }}
       >
         <label className={ui.field}>
@@ -53,8 +66,18 @@ export function IngredientForm({ initial, onSave, onCancel }: Props) {
             data-autofocus
           />
         </label>
+        {duplicate && (
+          <div className={styles.duplicate} role="alert">
+            「{duplicate.name}」はすでに登録されています。
+            {onUseExisting && (
+              <button type="button" className={ui.button} onClick={() => onUseExisting(duplicate)}>
+                登録済みの食材を使う
+              </button>
+            )}
+          </div>
+        )}
         <div className={ui.field}>
-          食品群
+          食品群{!category && '(選んでください)'}
           <Segmented
             label="食品群"
             options={FOOD_CATEGORIES}
@@ -85,6 +108,9 @@ export function IngredientForm({ initial, onSave, onCancel }: Props) {
               if (!e.target.value) setProhibited(false);
             }}
           />
+          {!minAgeMonths && (
+            <span className={styles.hint}>空欄だと、月齢が早くても注意が出ません。</span>
+          )}
         </label>
         <label className={styles.checkboxField}>
           <input

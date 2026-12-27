@@ -6,10 +6,10 @@ export function getDefaultMealCount(
   schedule: MealCountSchedule | undefined,
 ): number {
   const { secondMealStartDate, thirdMealStartDate } = schedule ?? {};
+  // 2食目の開始日が空でも、3食目の開始日だけで3食とみなす
   if (
-    secondMealStartDate &&
     thirdMealStartDate &&
-    thirdMealStartDate >= secondMealStartDate &&
+    (!secondMealStartDate || thirdMealStartDate >= secondMealStartDate) &&
     date >= thirdMealStartDate
   ) {
     return 3;

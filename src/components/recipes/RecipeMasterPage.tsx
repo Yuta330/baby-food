@@ -29,8 +29,8 @@ export function RecipeMasterPage() {
       {adding && (
         <RecipeForm
           ingredients={data.ingredients}
-          onSave={(name, items: RecipeItem[]) => {
-            addRecipe({ id: createId(), name, items });
+          onSave={(name, items: RecipeItem[], role) => {
+            addRecipe({ id: createId(), name, items, role });
             toast(`${name}を追加しました`);
             setAdding(false);
           }}
@@ -43,8 +43,8 @@ export function RecipeMasterPage() {
           key={editing.id}
           ingredients={data.ingredients}
           initial={editing}
-          onSave={(name, items) => {
-            updateRecipe({ id: editing.id, name, items });
+          onSave={(name, items, role) => {
+            updateRecipe({ id: editing.id, name, items, role });
             toast(`${name}を保存しました`);
             setEditing(null);
           }}
