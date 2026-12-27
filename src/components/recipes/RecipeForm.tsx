@@ -7,6 +7,7 @@ import { getRecipeRole } from '../../utils/weekMenu';
 import { IngredientChips } from '../common/ChoiceChip';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { Icon } from '../common/Icon';
+import { SearchInput } from '../common/SearchInput';
 import { IngredientForm } from '../ingredients/IngredientForm';
 import { RoleSelect } from './RoleSelect';
 import styles from './RecipeForm.module.css';
@@ -109,17 +110,11 @@ export function RecipeForm({
 
         <div className={ui.field}>
           使う食材
-          <input
-            type="search"
-            className={ui.input}
-            aria-label="食材を検索"
+          <SearchInput
+            label="食材を検索"
             placeholder="食材名で絞り込み・新規登録"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              // 絞り込みの確定で、料理を保存してしまわないようにする
-              if (e.key === 'Enter') e.preventDefault();
-            }}
+            onChange={setQuery}
           />
           <div className={styles.choices}>
             <IngredientChips ingredients={matched} selectedIds={selectedIds} onToggle={toggle} />

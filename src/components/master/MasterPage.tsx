@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { IngredientMasterPage } from '../ingredients/IngredientMasterPage';
 import { RecipeMasterPage } from '../recipes/RecipeMasterPage';
+import { SearchInput } from '../common/SearchInput';
 import { Segmented } from '../common/Segmented';
 import styles from '../common/MasterList.module.css';
 import ui from '../common/ui.module.css';
@@ -21,14 +22,14 @@ export function MasterPage() {
         <div className={styles.views}>
           <Segmented label="表示する一覧" options={VIEWS} value={view} onChange={setView} />
         </div>
-        <input
-          type="search"
-          className={`${ui.input} ${styles.search}`}
-          aria-label={`${view}を検索`}
-          placeholder={view === '料理' ? '料理・食材名' : '食材名'}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <div className={styles.search}>
+          <SearchInput
+            label={`${view}を検索`}
+            placeholder={view === '料理' ? '料理・食材名' : '食材名'}
+            value={query}
+            onChange={setQuery}
+          />
+        </div>
         <button
           type="button"
           className={ui.primary}
