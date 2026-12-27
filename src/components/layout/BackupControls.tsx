@@ -1,29 +1,22 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { AppData } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
-import { buildBackupFilename, createBackupFile, parseBackupFile } from '../../utils/backup';
+import { parseBackupFile } from '../../utils/backup';
+import { formatYmd } from '../../utils/date';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
+import { useBackupDownload } from './useBackupDownload';
 import styles from './BackupControls.module.css';
 import ui from '../common/ui.module.css';
 
 export function BackupControls() {
   const { data, replaceAllData } = useAppData();
   const toast = useToast();
+  const download = useBackupDownload();
+  const { lastBackupDate } = data.settings;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<AppData | null>(null);
   const [error, setError] = useState('');
-
-  const handleDownload = () => {
-    const file = createBackupFile(data);
-    const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = buildBackupFilename(new Date());
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   const handleFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -40,7 +33,10 @@ export function BackupControls() {
 
   return (
     <div className={styles.controls}>
-      <button type="button" className={ui.button} onClick={handleDownload}>
+      <p className={styles.last}>
+        最後に保存した日: {lastBackupDate ? formatYmd(lastBackupDate) : 'まだ保存していません'}
+      </p>
+      <button type="button" className={ui.button} onClick={download}>
         ファイルに保存
       </button>
       <button type="button" className={ui.button} onClick={() => fileInputRef.current?.click()}>

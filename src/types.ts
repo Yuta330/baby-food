@@ -80,6 +80,8 @@ export interface MealCountSchedule {
 export interface AppSettings {
   babyBirthday?: string; // 'YYYY-MM-DD'
   mealCountSchedule?: MealCountSchedule;
+  lastBackupDate?: string; // バックアップを最後に保存した日
+  backupSnoozedUntil?: string; // この日になるまで、バックアップの知らせを出さない
   presetRecommendationsSeeded?: boolean; // 内部マイグレーション用フラグ(UIには出さない)
   kayuRecipeMigrated?: boolean; // 「米(10倍がゆ)」→食材「米」+料理「10倍がゆ」移行済みフラグ(UIには出さない)
 }
