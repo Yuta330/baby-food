@@ -64,6 +64,18 @@
   color: var(--primary-text);
 }
 
+.create {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
 .unsorted {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 170px;

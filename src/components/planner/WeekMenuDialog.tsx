@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { Ingredient, MealRole, Recipe, RecipeRole } from '../../types';
 import { MAX_MEALS_PER_DAY, MEAL_LABELS, MEAL_ROLES, OTHER_ROLE } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
@@ -10,6 +10,7 @@ import {
   getDayLabel,
   getWeekDates,
 } from '../../utils/date';
+import { createId } from '../../utils/id';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
 import { getMealEntries, resolveRecipeName, splitMealEntries } from '../../utils/mealEntries';
 import { getRecipeUsageMap, searchRecipes } from '../../utils/recipeInsight';
@@ -30,9 +31,11 @@ import {
 } from '../../utils/weekMenu';
 import { ChoiceChip, ChoiceChips } from '../common/ChoiceChip';
 import { Dialog, DialogFooter } from '../common/Dialog';
+import { Icon } from '../common/Icon';
 import { Segmented } from '../common/Segmented';
 import { useToast } from '../common/Toast';
 import { ROLE_SHORT } from './roleShort';
+import { RecipeForm } from '../recipes/RecipeForm';
 import { RoleSelect } from '../recipes/RoleSelect';
 import { getRecipeNotes } from './recipeNotes';
 import styles from './WeekMenuDialog.module.css';
@@ -59,7 +62,6 @@ export function WeekMenuDialog({
 }: Props) {
   const { data, getWeekPlan, addRecipe, updateRecipe, updateWeekMenu } = useAppData();
   const toast = useToast();
-  const [picked, setPicked] = useState<ReadonlySet<DishKey>>(new Set());
   // 用意しない食事(MealSlot.id)。週ごとに変わるので保存しない
   const [skippedIds, setSkippedIds] = useState<ReadonlySet<string>>(new Set());
   const [reset, setReset] = useState(false);
@@ -67,6 +69,14 @@ export function WeekMenuDialog({
   const [tab, setTab] = useState<RecipeRole>(MEAL_ROLES[0]);
   // 並べる画面で切り替えられる料理。途中で0食になっても候補に残るよう、開いたときに決める
   const [candidates, setCandidates] = useState<DishKey[]>([]);
+
+  const [creatingRole, setCreatingRole] = useState<RecipeRole | null>(null); // 料理の登録中
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollTop = useRef(0);
+  // 料理の登録から戻ったときに、元の位置から続けられるようにする
+  useLayoutEffect(() => {
+    if (!creatingRole && scrollRef.current) scrollRef.current.scrollTop = scrollTop.current;
+  }, [creatingRole]);
 
   const weekPlan = getWeekPlan(weekStartDate);
   const recipeMap = new Map(data.recipes.map((r) => [r.id, r]));
@@ -118,6 +128,17 @@ export function WeekMenuDialog({
       : undefined;
     return food !== undefined && getRecommendationStatus(food, ageMonths) !== 'forbidden';
   };
+
+  // 今日以降に入っている料理は、選んだ状態から始める
+  const [picked, setPicked] = useState<ReadonlySet<DishKey>>(
+    () =>
+      new Set(
+        slots
+          .filter(isOpen)
+          .flatMap((s) => getDishKeys(getEntries(s), recipeMap))
+          .filter((key) => findRecipe(key) && canPlace(key)),
+      ),
+  );
 
   const togglePick = (key: DishKey) =>
     setPicked((prev) => {
@@ -276,6 +297,29 @@ export function WeekMenuDialog({
     );
   }
 
+  if (creatingRole) {
+    return (
+      <RecipeForm
+        ingredients={data.ingredients}
+        defaultRole={creatingRole}
+        onSave={(name, items, role) => {
+          const recipe = { id: createId(), name, items, role };
+          addRecipe(recipe);
+          // 禁止食材を含む料理は登録だけにする
+          if (!notesOf(recipe).disabled) togglePick(recipeKey(recipe.id));
+          toast(`${name}を登録しました`);
+          setCreatingRole(null);
+        }}
+        onCancel={() => setCreatingRole(null)}
+      />
+    );
+  }
+
+  const openRecipeForm = (role: RecipeRole) => {
+    scrollTop.current = scrollRef.current?.scrollTop ?? 0;
+    setCreatingRole(role);
+  };
+
   const renderChips = (list: Recipe[]) => (
     <ChoiceChips>
       {list.map((recipe) => {
@@ -312,7 +356,7 @@ export function WeekMenuDialog({
           ? '作る料理を選ぶと、区分ごとに1食1品ずつ、偏らないように並べます。昨日までの日には入れません。'
           : '終わった週なので、自動では並べられません。'}
       </p>
-      <div className={styles.scroll}>
+      <div ref={scrollRef} className={styles.scroll}>
         {mealCount < MAX_MEALS_PER_DAY && (
           <p className={styles.mealCount}>
             この週は1日{mealCount}食です。食事の回数は、設定画面の開始日で変えられます。
@@ -372,7 +416,6 @@ export function WeekMenuDialog({
             list.push(...getFruitYogurtSuggestions(data.ingredients, data.recipes));
           }
           const isLacking = role !== OTHER_ROLE && !list.some((r) => picked.has(recipeKey(r.id)));
-          if (role === OTHER_ROLE && list.length === 0) return null;
           return (
             <section key={role} className={styles.section} aria-label={role}>
               <h3 className={styles.heading}>
@@ -387,6 +430,10 @@ export function WeekMenuDialog({
               ) : (
                 <p className={styles.none}>登録された料理がありません</p>
               )}
+              <button type="button" className={styles.create} onClick={() => openRecipeForm(role)}>
+                <Icon name="plus" size={14} />
+                新しい{role === OTHER_ROLE ? '料理' : role}を登録
+              </button>
             </section>
           );
         })}
@@ -400,19 +447,19 @@ export function WeekMenuDialog({
       <DialogFooter>
         <button
           type="button"
-          className={ui.button}
+          className={hasEntries && !reset ? ui.primary : ui.button}
           disabled={picked.size === 0 && !hasEntries}
           onClick={() => openTable(false)}
         >
-          自分で並べる
+          {hasEntries && !reset ? '今の献立を直す' : '自分で並べる'}
         </button>
         <button
           type="button"
-          className={ui.primary}
+          className={hasEntries && !reset ? ui.button : ui.primary}
           disabled={!canArrange}
           onClick={() => openTable(true)}
         >
-          自動で並べる
+          {hasEntries && !reset ? '足りない分を自動で' : '自動で並べる'}
         </button>
       </DialogFooter>
     </Dialog>

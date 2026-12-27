@@ -8,8 +8,7 @@ interface Props {
   onChange: (weekStartDate: string) => void;
   todayWeekStart: string;
   onArrange?: () => void;
-  onCopyPreviousWeek?: () => void;
-  canCopyPreviousWeek?: boolean;
+  hasMenu?: boolean; // その週に献立が入っているか
 }
 
 export function WeekSelector({
@@ -17,8 +16,7 @@ export function WeekSelector({
   onChange,
   todayWeekStart,
   onArrange,
-  onCopyPreviousWeek,
-  canCopyPreviousWeek,
+  hasMenu,
 }: Props) {
   return (
     <div className={styles.selector}>
@@ -52,18 +50,7 @@ export function WeekSelector({
       {onArrange && (
         <button type="button" className={`${ui.primary} ${styles.arrange}`} onClick={onArrange}>
           <Icon name="calendar" size={15} />
-          1週間の献立を組む
-        </button>
-      )}
-      {onCopyPreviousWeek && (
-        <button
-          type="button"
-          className={ui.button}
-          disabled={!canCopyPreviousWeek}
-          onClick={onCopyPreviousWeek}
-        >
-          <Icon name="copy" size={15} />
-          先週の内容をコピー
+          {hasMenu ? '1週間の献立を直す' : '1週間の献立を組む'}
         </button>
       )}
     </div>
