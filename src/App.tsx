@@ -3,13 +3,12 @@ import { AppDataProvider } from './context/AppDataContext';
 import { ToastProvider } from './components/common/Toast';
 import { NavBar } from './components/layout/NavBar';
 import { WeekPlannerPage } from './components/planner/WeekPlannerPage';
-import { IngredientMasterPage } from './components/ingredients/IngredientMasterPage';
-import { RecipeMasterPage } from './components/recipes/RecipeMasterPage';
+import { MasterPage } from './components/master/MasterPage';
 import { WeekSummaryPage } from './components/summary/WeekSummaryPage';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { getMonday, toDateKey } from './utils/date';
 
-export type Tab = 'planner' | 'ingredients' | 'recipes' | 'summary' | 'settings';
+export type Tab = 'planner' | 'master' | 'summary' | 'settings';
 
 function App() {
   const [tab, setTab] = useState<Tab>('planner');
@@ -30,8 +29,7 @@ function App() {
             todayWeekStart={todayWeekStart}
           />
         )}
-        {tab === 'ingredients' && <IngredientMasterPage />}
-        {tab === 'recipes' && <RecipeMasterPage />}
+        {tab === 'master' && <MasterPage />}
         {tab === 'summary' && (
           <WeekSummaryPage
             weekStartDate={weekStartDate}

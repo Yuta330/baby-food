@@ -3,7 +3,7 @@ import { formatMonthDay } from '../../utils/date';
 import type { RecipeUsage } from '../../utils/recipeInsight';
 import { getRecipeRole } from '../../utils/weekMenu';
 import { CategoryDot } from '../common/CategoryMark';
-import styles from './RecipeList.module.css';
+import styles from '../common/MasterList.module.css';
 import ui from '../common/ui.module.css';
 
 interface Props {

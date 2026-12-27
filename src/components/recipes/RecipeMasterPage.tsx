@@ -10,17 +10,20 @@ import { Segmented } from '../common/Segmented';
 import { useToast } from '../common/Toast';
 import { RecipeForm } from './RecipeForm';
 import { RecipeList } from './RecipeList';
-import styles from './RecipeList.module.css';
-import ui from '../common/ui.module.css';
+import styles from '../common/MasterList.module.css';
 
 const ALL = 'すべて';
 const FILTERS = [ALL, ...MEAL_ROLES, OTHER_ROLE] as const;
 type Filter = (typeof FILTERS)[number];
 
-export function RecipeMasterPage() {
+interface Props {
+  adding: boolean; // 追加画面を開いているか
+  onAddClose: () => void;
+}
+
+export function RecipeMasterPage({ adding, onAddClose }: Props) {
   const { data, addRecipe, updateRecipe, deleteRecipe } = useAppData();
   const [editing, setEditing] = useState<Recipe | null>(null);
-  const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Recipe | null>(null);
   const [filter, setFilter] = useState<Filter>(ALL);
   const toast = useToast();
@@ -32,14 +35,7 @@ export function RecipeMasterPage() {
   };
 
   return (
-    <main className={styles.page}>
-      <div className={ui.pageHeader}>
-        <h1 className={ui.pageTitle}>料理マスタ</h1>
-        <button type="button" className={ui.primary} onClick={() => setAdding(true)}>
-          料理を追加
-        </button>
-      </div>
-
+    <>
       <div className={styles.filter}>
         <Segmented
           label="種類で絞り込み"
@@ -58,9 +54,9 @@ export function RecipeMasterPage() {
             addRecipe({ id: createId(), name, items, role });
             toast(`${name}を追加しました`);
             showSaved(role);
-            setAdding(false);
+            onAddClose();
           }}
-          onCancel={() => setAdding(false)}
+          onCancel={onAddClose}
         />
       )}
 
@@ -101,6 +97,6 @@ export function RecipeMasterPage() {
           onClose={() => setDeleting(null)}
         />
       )}
-    </main>
+    </>
   );
 }
