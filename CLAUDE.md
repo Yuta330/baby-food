@@ -50,3 +50,4 @@ Tests live under `tests/` (not co-located `src/**/*.test.ts`), mirroring `src`'s
 
 - Commit messages and all user-facing text/UI copy are Japanese; think in English, respond to the user in Japanese (per instruction above).
 - When asked to commit/push, split changes into logically-cohesive commits (by feature/concern), not by file count — one commit per feature is fine even if it touches many files, but unrelated concurrent changes should be split into separate commits.
+- Don't leave finished branches behind. After a PR is merged (or closed as superseded), check that its head branch is gone; GitHub's "Automatically delete head branches" setting is meant to do this on merge. If it remains and its head still equals the PR's head commit, delete it, or list it for the user when the session isn't allowed to delete branches (Claude Code cloud sessions get a 403). Never delete `main` or `gh-pages`.
