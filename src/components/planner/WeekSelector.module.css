@@ -33,7 +33,8 @@
   }
 
   /* 週の切り替えと同じ行の残り幅いっぱいに広げる */
-  .arrange {
+  /* 読み込み順によらずui.module.cssのボタンより優先させる */
+  .arrange.arrange {
     flex: 1 1 0;
     margin-left: 0;
     padding: 0 6px;
@@ -42,7 +43,7 @@
 }
 
 @media (max-width: 359px) {
-  .arrange {
+  .arrange.arrange {
     font-size: 12px;
   }
 
