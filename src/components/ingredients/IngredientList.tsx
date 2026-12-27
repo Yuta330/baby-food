@@ -13,6 +13,7 @@ interface Props {
   effectiveDates: Map<string, string>;
   ageMonths: number | null;
   filters: IngredientFilters;
+  query: string; // 検索語。見つからないときの説明に使う
   onEdit: (ingredient: Ingredient) => void;
 }
 
@@ -35,6 +36,7 @@ export function IngredientList({
   effectiveDates,
   ageMonths,
   filters,
+  query,
   onEdit,
 }: Props) {
   const rows = ingredients
@@ -53,7 +55,11 @@ export function IngredientList({
   if (rows.length === 0) {
     return (
       <p className={`${ui.card} ${ui.empty}`}>
-        {ingredients.length === 0 ? '食材がまだありません' : '条件に合う食材がありません'}
+        {query
+          ? `「${query}」に合う食材がありません`
+          : ingredients.length === 0
+            ? '食材がまだありません'
+            : '条件に合う食材がありません'}
       </p>
     );
   }

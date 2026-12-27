@@ -7,8 +7,24 @@
   max-width: 520px;
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .views {
-  width: 170px;
+  flex: none;
+  width: 116px;
+}
+
+.search {
+  flex: 1;
+  max-width: 320px;
+}
+
+.header > :last-child {
+  margin-left: auto;
 }
 
 .heading {
@@ -94,7 +110,8 @@
 }
 
 @media (max-width: 767px) {
-  .page {
+  /* 読み込み順によらずui.module.cssの.pageより優先させる */
+  .page.page {
     gap: 10px;
     padding-top: 10px;
   }

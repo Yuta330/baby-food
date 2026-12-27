@@ -80,7 +80,8 @@
 }
 
 @media (max-width: 767px) {
-  .page {
+  /* 読み込み順によらずui.module.cssの.pageより優先させる */
+  .page.page {
     gap: 10px;
     padding-top: 10px;
   }

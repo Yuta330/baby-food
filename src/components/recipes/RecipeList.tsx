@@ -11,11 +11,12 @@ interface Props {
   ingredients: Ingredient[];
   usage: Map<string, RecipeUsage>;
   role: RecipeRole | undefined; // undefinedはすべて
+  query: string; // 検索語。見つからないときの説明に使う
   onEdit: (recipe: Recipe) => void;
 }
 
 /** 区分ごとにまとめた料理の一覧。行を押すと編集する */
-export function RecipeList({ recipes, ingredients, usage, role, onEdit }: Props) {
+export function RecipeList({ recipes, ingredients, usage, role, query, onEdit }: Props) {
   const ingredientMap = new Map(ingredients.map((i) => [i.id, i]));
   // 区分のわからない料理は「その他」に入れる
   const groups = (role ? [role] : [...MEAL_ROLES, OTHER_ROLE])
@@ -28,7 +29,9 @@ export function RecipeList({ recipes, ingredients, usage, role, onEdit }: Props)
   if (groups.length === 0) {
     return (
       <p className={`${ui.card} ${ui.empty}`}>
-        {role ? `${role}の料理がまだありません` : '料理がまだありません'}
+        {query
+          ? `「${query}」に合う料理がありません${role ? `(${role}で絞り込み中)` : ''}`
+          : `${role ? `${role}の` : ''}料理がまだありません`}
       </p>
     );
   }

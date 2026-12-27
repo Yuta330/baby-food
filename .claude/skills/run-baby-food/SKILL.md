@@ -59,7 +59,7 @@ produce a production bundle: `npm run build` (runs `tsc -b && vite build`).
    fill input[type="date"] 2026-01-12
    click button:has-text("料理・食材")
    click [aria-label="表示する一覧"] button:has-text("食材")
-   wait-for text=食材を追加
+   wait-for [aria-label="食材を追加"]
    text li:has-text("はちみつ")
    screenshot 02-ingredients.png
    quit

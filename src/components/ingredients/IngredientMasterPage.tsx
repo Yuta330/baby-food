@@ -3,6 +3,7 @@ import type { Ingredient, WeekPlan } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { createId } from '../../utils/id';
 import { getAgeInMonths, toDateKey } from '../../utils/date';
+import { normalizeText } from '../../utils/recipeInsight';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
 import { DEFAULT_INGREDIENT_FILTERS } from '../../utils/ingredientFilter';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -24,11 +25,13 @@ function countUsage(ingredientId: string, weekPlans: WeekPlan[]): number {
 }
 
 interface Props {
+  query: string; // 検索語
+  onQueryClear: () => void;
   adding: boolean; // 追加画面を開いているか
   onAddClose: () => void;
 }
 
-export function IngredientMasterPage({ adding, onAddClose }: Props) {
+export function IngredientMasterPage({ query, onQueryClear, adding, onAddClose }: Props) {
   const { data, addIngredient, updateIngredient, deleteIngredient } = useAppData();
   const [editing, setEditing] = useState<Ingredient | null>(null);
   const [deleting, setDeleting] = useState<Ingredient | null>(null);
@@ -38,6 +41,9 @@ export function IngredientMasterPage({ adding, onAddClose }: Props) {
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const ageMonths = getAgeInMonths(data.settings.babyBirthday, today);
 
+  const keyword = normalizeText(query);
+  const found = data.ingredients.filter((i) => normalizeText(i.name).includes(keyword));
+
   const deletingUsage = deleting ? countUsage(deleting.id, data.weekPlans) : 0;
 
   return (
@@ -45,10 +51,12 @@ export function IngredientMasterPage({ adding, onAddClose }: Props) {
       {adding && (
         <IngredientForm
           ingredients={data.ingredients}
+          defaultName={found.length === 0 ? query.trim() : ''} // 探してもなかった食材は、その名前で始める
           onSave={(values) => {
             addIngredient({ id: createId(), ...values });
             toast(`${values.name}を追加しました`);
             setFilters(DEFAULT_INGREDIENT_FILTERS); // 追加した食材が隠れないようにする
+            onQueryClear();
             onAddClose();
           }}
           onCancel={onAddClose}
@@ -73,7 +81,8 @@ export function IngredientMasterPage({ adding, onAddClose }: Props) {
       <IngredientFilterBar filters={filters} onChange={setFilters} />
 
       <IngredientList
-        ingredients={data.ingredients}
+        ingredients={found}
+        query={query.trim()}
         today={today}
         effectiveDates={effectiveDates}
         ageMonths={ageMonths}
