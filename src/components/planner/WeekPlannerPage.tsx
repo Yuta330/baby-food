@@ -3,6 +3,7 @@ import { useAppData } from '../../context/AppDataContext';
 import { getDayLabel, getWeekDates, isDateInWeek, isToday } from '../../utils/date';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
 import { summarizeWeek } from '../../utils/summary';
+import { BackupReminder } from './BackupReminder';
 import { DayCard } from './DayCard';
 import { FirstTimeNote } from './FirstTimeNote';
 import { WeekMenuDialog } from './WeekMenuDialog';
@@ -48,6 +49,7 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
         onArrange={() => setArranging(true)}
         hasMenu={hasMenu}
       />
+      <BackupReminder today={today} />
       <FirstTimeNote names={firstNames} />
 
       <div className={styles.dayStrip} role="group" aria-label="表示する日">

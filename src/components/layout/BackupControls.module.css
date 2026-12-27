@@ -4,6 +4,11 @@
   gap: 8px;
 }
 
+.last {
+  flex-basis: 100%;
+  font-weight: 500;
+}
+
 .error {
   flex-basis: 100%;
   color: var(--danger-text);

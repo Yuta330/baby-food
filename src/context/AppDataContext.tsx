@@ -48,6 +48,8 @@ export type Action =
       mealIndex: number;
       recipeGroupId: string;
     }
+  | { type: 'MARK_BACKUP_SAVED'; date: string }
+  | { type: 'SNOOZE_BACKUP'; until: string }
   | { type: 'REPLACE_ALL'; data: AppData };
 
 function createEmptyMeal(): Meal {
@@ -245,6 +247,13 @@ export function appDataReducer(state: AppData, action: Action): AppData {
           ),
         ),
       };
+    case 'MARK_BACKUP_SAVED':
+      return {
+        ...state,
+        settings: { ...state.settings, lastBackupDate: action.date, backupSnoozedUntil: undefined },
+      };
+    case 'SNOOZE_BACKUP':
+      return { ...state, settings: { ...state.settings, backupSnoozedUntil: action.until } };
     case 'REPLACE_ALL':
       return migrateKayuToRecipe(seedNewPresetsAndBackfill(action.data));
     default:
@@ -410,6 +419,8 @@ interface AppDataContextValue {
     mealIndex: number,
     recipeGroupId: string,
   ) => void;
+  markBackupSaved: (date: string) => void;
+  snoozeBackup: (until: string) => void;
   replaceAllData: (data: AppData) => void;
   getWeekPlan: (weekStartDate: string) => WeekPlan | undefined;
 }
@@ -455,6 +466,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       }),
     deleteRecipeGroup: (weekStartDate, date, mealIndex, recipeGroupId) =>
       dispatch({ type: 'DELETE_RECIPE_GROUP', weekStartDate, date, mealIndex, recipeGroupId }),
+    markBackupSaved: (date) => dispatch({ type: 'MARK_BACKUP_SAVED', date }),
+    snoozeBackup: (until) => dispatch({ type: 'SNOOZE_BACKUP', until }),
     replaceAllData: (data) => dispatch({ type: 'REPLACE_ALL', data }),
     getWeekPlan: (weekStartDate) => state.weekPlans.find((w) => w.weekStartDate === weekStartDate),
   };
