@@ -10,6 +10,7 @@ import ui from '../common/ui.module.css';
 interface Props {
   ingredients: Ingredient[]; // 同じ名前の食材がないかの確認に使う
   initial?: Ingredient;
+  eatenInPlan?: boolean; // 今日までの献立に入っているか
   defaultName?: string; // 追加時の食材名の初期値
   onSave: (ingredient: Omit<Ingredient, 'id'>) => void;
   onUseExisting?: (ingredient: Ingredient) => void; // 同じ名前の食材を、登録せずにそのまま使う
@@ -20,6 +21,7 @@ interface Props {
 export function IngredientForm({
   ingredients,
   initial,
+  eatenInPlan = false,
   defaultName = '',
   onSave,
   onUseExisting,
@@ -28,11 +30,11 @@ export function IngredientForm({
 }: Props) {
   const [name, setName] = useState(initial?.name ?? defaultName);
   const [category, setCategory] = useState<FoodCategory | undefined>(initial?.category);
-  const [firstTriedDate, setFirstTriedDate] = useState(initial?.firstTriedDate ?? '');
+  const [tried, setTried] = useState(initial?.tried ?? false);
   const [minAgeMonths, setMinAgeMonths] = useState(initial?.minAgeMonths?.toString() ?? '');
   const [prohibited, setProhibited] = useState(initial?.prohibited ?? false);
 
-  // 名前を変えない編集では確認しない(以前から重複している食材も、日付などは直せるようにする)
+  // 名前を変えない編集では確認しない(以前から重複している食材も、月齢などは直せるようにする)
   const duplicate =
     name.trim() === initial?.name
       ? undefined
@@ -52,7 +54,7 @@ export function IngredientForm({
           onSave({
             name: name.trim(),
             category,
-            firstTriedDate: firstTriedDate || undefined,
+            tried,
             minAgeMonths: minAgeMonths ? Number(minAgeMonths) : undefined,
             prohibited: minAgeMonths ? prohibited : false,
           });
@@ -87,14 +89,17 @@ export function IngredientForm({
             onChange={setCategory}
           />
         </div>
-        <label className={ui.field}>
-          初めて食べた日
+        <label className={styles.checkboxField}>
           <input
-            type="date"
-            className={ui.input}
-            value={firstTriedDate}
-            onChange={(e) => setFirstTriedDate(e.target.value)}
+            type="checkbox"
+            checked={tried || eatenInPlan}
+            disabled={eatenInPlan}
+            onChange={(e) => setTried(e.target.checked)}
           />
+          <span>
+            食べたことがある
+            {eatenInPlan && <span className={styles.hint}>(献立に記録があります)</span>}
+          </span>
         </label>
         <label className={ui.field}>
           推奨開始月齢(ヶ月)

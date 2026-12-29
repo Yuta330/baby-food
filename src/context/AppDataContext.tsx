@@ -12,9 +12,10 @@ import type {
 } from '../types';
 import { presetIngredients } from '../data/presetIngredients';
 import { presetRecipes } from '../data/presetRecipes';
-import { getWeekDates } from '../utils/date';
+import { getWeekDates, toDateKey } from '../utils/date';
 import { assignCooked, withCookedLeft } from '../utils/cooked';
 import { createId } from '../utils/id';
+import { migrateFirstTriedDate } from '../utils/ingredientHistory';
 import type { MealChange } from '../utils/weekMenu';
 
 const STORAGE_KEY = `babyFoodApp.v2${import.meta.env.VITE_STORAGE_KEY_SUFFIX ?? ''}`;
@@ -290,7 +291,7 @@ export function appDataReducer(state: AppData, action: Action): AppData {
     case 'SNOOZE_BACKUP':
       return { ...state, settings: { ...state.settings, backupSnoozedUntil: action.until } };
     case 'REPLACE_ALL':
-      return migrateKayuToRecipe(seedNewPresetsAndBackfill(action.data));
+      return migrateAppData(action.data);
     default:
       return state;
   }
@@ -390,6 +391,15 @@ function migrateKayuToRecipe(data: AppData): AppData {
   };
 }
 
+/** 読み込んだデータ(起動時・バックアップの復元時)を今の形にそろえる */
+function migrateAppData(data: AppData): AppData {
+  const migrated = migrateKayuToRecipe(seedNewPresetsAndBackfill(data));
+  return {
+    ...migrated,
+    ingredients: migrateFirstTriedDate(migrated.ingredients, toDateKey(new Date())),
+  };
+}
+
 function loadAppData(): AppData {
   const base = ((): AppData => {
     try {
@@ -418,7 +428,7 @@ function loadAppData(): AppData {
     }
   })();
 
-  return migrateKayuToRecipe(seedNewPresetsAndBackfill(base));
+  return migrateAppData(base);
 }
 
 function saveAppData(data: AppData): void {

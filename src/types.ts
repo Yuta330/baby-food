@@ -18,7 +18,7 @@ export interface Ingredient {
   id: string;
   name: string;
   category: FoodCategory;
-  firstTriedDate?: string; // 'YYYY-MM-DD'、初めて食べた日(未設定可)
+  tried?: boolean; // 献立に記録がなくても、食べたことがある
   minAgeMonths?: number; // 推奨開始月齢。未設定なら月齢制限なし
   prohibited?: boolean; // true: minAgeMonths未満は入力不可(禁止食材)。false/未設定は非推奨のみ(入力は可)
 }
