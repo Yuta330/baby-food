@@ -1,5 +1,4 @@
 import { FOOD_CATEGORIES, FOOD_CATEGORY_NAME, type Ingredient } from '../../types';
-import { formatYmd } from '../../utils/date';
 import { hasNoPastRecord } from '../../utils/ingredientHistory';
 import { matchesIngredientFilter, type IngredientFilters } from '../../utils/ingredientFilter';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
@@ -17,18 +16,6 @@ interface Props {
   onEdit: (ingredient: Ingredient) => void;
 }
 
-/** 初めて食べた日の説明。自動推定(プランからの算出)と未来の予定は区別して見せる */
-function describeRecord(
-  effectiveDate: string | undefined,
-  hasNoRecord: boolean,
-  isAutoEstimate: boolean,
-): string {
-  if (!effectiveDate) return 'まだ食べていません';
-  const date = formatYmd(effectiveDate);
-  if (hasNoRecord) return `まだ・${date} に予定`;
-  return `${isAutoEstimate ? '推定 ' : ''}${date} にはじめて`;
-}
-
 /** 食品群ごとにまとめた食材の一覧。行を押すと編集する */
 export function IngredientList({
   ingredients,
@@ -40,16 +27,11 @@ export function IngredientList({
   onEdit,
 }: Props) {
   const rows = ingredients
-    .map((ingredient) => {
-      const effectiveDate = effectiveDates.get(ingredient.id);
-      const hasNoRecord = hasNoPastRecord(effectiveDate, today);
-      return {
-        ingredient,
-        hasNoRecord,
-        status: getRecommendationStatus(ingredient, ageMonths),
-        record: describeRecord(effectiveDate, hasNoRecord, !ingredient.firstTriedDate),
-      };
-    })
+    .map((ingredient) => ({
+      ingredient,
+      hasNoRecord: hasNoPastRecord(effectiveDates.get(ingredient.id), today),
+      status: getRecommendationStatus(ingredient, ageMonths),
+    }))
     .filter(({ status, hasNoRecord }) => matchesIngredientFilter(status, hasNoRecord, filters));
 
   if (rows.length === 0) {
@@ -74,7 +56,7 @@ export function IngredientList({
           <span className={styles.count}>{items.length}品</span>
         </h2>
         <ul className={styles.list}>
-          {items.map(({ ingredient, status, record }) => (
+          {items.map(({ ingredient, status, hasNoRecord }) => (
             <li key={ingredient.id}>
               <button
                 type="button"
@@ -82,7 +64,7 @@ export function IngredientList({
                 onClick={() => onEdit(ingredient)}
               >
                 <span className={styles.name}>{ingredient.name}</span>
-                <span className={styles.usage}>{record}</span>
+                {hasNoRecord && <span className={styles.usage}>まだ食べていません</span>}
                 {status !== 'recommended' && (
                   <span className={styles.items}>
                     <span className={status === 'forbidden' ? ui.badgeDanger : ui.badge}>

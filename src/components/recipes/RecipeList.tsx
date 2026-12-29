@@ -1,5 +1,4 @@
 import { MEAL_ROLES, OTHER_ROLE, type Ingredient, type Recipe, type RecipeRole } from '../../types';
-import { formatMonthDay } from '../../utils/date';
 import type { RecipeUsage } from '../../utils/recipeInsight';
 import { getRecipeRole } from '../../utils/weekMenu';
 import { CategoryDot } from '../common/CategoryMark';
@@ -42,31 +41,28 @@ export function RecipeList({ recipes, ingredients, usage, role, query, onEdit }:
         {group.role} <span className={styles.count}>{group.recipes.length}品</span>
       </h2>
       <ul className={styles.list}>
-        {group.recipes.map((recipe) => {
-          const used = usage.get(recipe.id);
-          return (
-            <li key={recipe.id}>
-              <button type="button" className={styles.row} onClick={() => onEdit(recipe)}>
-                <span className={styles.name}>{recipe.name}</span>
-                <span className={styles.usage}>
-                  {used ? `${used.count}回・最後${formatMonthDay(used.lastDate)}` : 'まだ食べていません'}
-                </span>
-                <span className={styles.items}>
-                  {!getRecipeRole(recipe) && <span className={styles.noRole}>区分が未設定</span>}
-                  {recipe.items.map((item, index) => {
-                    const ingredient = ingredientMap.get(item.ingredientId);
-                    return (
-                      <span key={index} className={styles.item}>
-                        <CategoryDot category={ingredient?.category ?? '緑'} />
-                        {ingredient?.name ?? '(削除された食材)'}
-                      </span>
-                    );
-                  })}
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {group.recipes.map((recipe) => (
+          <li key={recipe.id}>
+            <button type="button" className={styles.row} onClick={() => onEdit(recipe)}>
+              <span className={styles.name}>{recipe.name}</span>
+              {!usage.has(recipe.id) && (
+                <span className={styles.usage}>まだ食べていません</span>
+              )}
+              <span className={styles.items}>
+                {!getRecipeRole(recipe) && <span className={styles.noRole}>区分が未設定</span>}
+                {recipe.items.map((item, index) => {
+                  const ingredient = ingredientMap.get(item.ingredientId);
+                  return (
+                    <span key={index} className={styles.item}>
+                      <CategoryDot category={ingredient?.category ?? '緑'} />
+                      {ingredient?.name ?? '(削除された食材)'}
+                    </span>
+                  );
+                })}
+              </span>
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   ));

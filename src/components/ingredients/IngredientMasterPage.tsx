@@ -4,7 +4,7 @@ import { useAppData } from '../../context/AppDataContext';
 import { createId } from '../../utils/id';
 import { getAgeInMonths, toDateKey } from '../../utils/date';
 import { normalizeText } from '../../utils/recipeInsight';
-import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
+import { getEffectiveFirstTriedDateMap, hasNoPastRecord } from '../../utils/ingredientHistory';
 import { DEFAULT_INGREDIENT_FILTERS } from '../../utils/ingredientFilter';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../common/Toast';
@@ -68,6 +68,9 @@ export function IngredientMasterPage({ query, onQueryClear, adding, onAddClose }
           key={editing.id}
           ingredients={data.ingredients}
           initial={editing}
+          eatenInPlan={
+            !editing.tried && !hasNoPastRecord(effectiveDates.get(editing.id), today)
+          }
           onSave={(values) => {
             updateIngredient({ id: editing.id, ...values });
             toast(`${values.name}を保存しました`);
