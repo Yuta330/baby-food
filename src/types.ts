@@ -30,6 +30,7 @@ export interface PlanEntry {
   recipeId?: string; // 由来した料理マスタのid(マスタ削除後も保持。表示解決用)
   recipeName?: string; // 料理マスタの削除時に残す料理名(マスタに料理がある間は未設定)
   recipeGroupId?: string; // 同じ「料理として追加」操作でまとめて追加されたエントリを束ねるid
+  cookedId?: string; // 作った料理(CookedDish)から割り当てたときのid
 }
 
 export interface RecipeItem {
@@ -47,6 +48,14 @@ export interface Recipe {
   name: string;
   role?: RecipeRole; // 未設定なら料理名から推定する(getRecipeRole)
   items: RecipeItem[];
+}
+
+/** まとめて作った料理。残りは、この料理を割り当てた食事の数を引いて求める */
+export interface CookedDish {
+  id: string;
+  recipeId: string;
+  count: number; // 作った食数
+  date: string; // 作った日 'YYYY-MM-DD'
 }
 
 export interface Meal {
@@ -91,4 +100,5 @@ export interface AppData {
   weekPlans: WeekPlan[];
   settings: AppSettings;
   recipes: Recipe[];
+  cookedDishes: CookedDish[];
 }

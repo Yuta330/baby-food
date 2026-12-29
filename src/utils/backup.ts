@@ -42,6 +42,8 @@ export function parseBackupFile(raw: string): AppData {
     ...data,
     settings: { ...settings, lastBackupDate, backupSnoozedUntil: undefined },
     recipes,
+    // 作った料理を登録できるようになる前のファイルにはない
+    cookedDishes: Array.isArray(data.cookedDishes) ? data.cookedDishes : [],
   };
 }
 

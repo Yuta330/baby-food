@@ -109,6 +109,7 @@ export function EntryDialog({
           recipeId: group.recipeId,
           recipeName: group.entries[0].recipeName,
           recipeGroupId: group.recipeGroupId,
+          cookedId: group.entries[0].cookedId,
         }),
       });
     }

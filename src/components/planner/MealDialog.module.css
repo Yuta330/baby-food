@@ -47,6 +47,10 @@
   font-weight: 600;
 }
 
+.cooked {
+  margin-bottom: 16px;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -5,6 +5,7 @@ import { isBackupDue, parseBackupFile } from '../../src/utils/backup';
 const appData = (settings: AppSettings, menuDate?: string): AppData => ({
   ingredients: [],
   recipes: [],
+  cookedDishes: [],
   settings,
   weekPlans: [
     {

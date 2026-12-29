@@ -228,6 +228,7 @@ function getPairCost(a: (DishKey | undefined)[], b: (DishKey | undefined)[]): nu
 
 /**
  * 選んだ料理を、区分ごとに1食1品ずつ配置する。その区分がすでに入っている食事には足さない。
+ * limitsにある料理は、加える食数をその数までにし、足りない食事は空けておく。
  * 回数の差が最小になるように割り当ててから、2食の入れ替えを繰り返して並びと組み合わせの偏りを減らす。
  * 乱数を使わないので、同じ選び方なら結果も同じになる。
  */
@@ -237,6 +238,7 @@ export function arrangeWeekMenu(
   picks: ReadonlyMap<MealRole, DishKey[]>,
   getRole: (key: DishKey) => RecipeRole | undefined,
   isOpen: (slot: MealSlot) => boolean,
+  limits: ReadonlyMap<DishKey, number> = new Map(),
 ): WeekMenu {
   const plans = MEAL_ROLES.filter((role) => (picks.get(role)?.length ?? 0) > 0).map((role) => {
     const dishes = slots.map((s) => current.get(s.id)?.find((key) => getRole(key) === role));
@@ -244,12 +246,18 @@ export function arrangeWeekMenu(
     for (const key of dishes) {
       if (key && counts.has(key)) counts.set(key, counts.get(key)! + 1);
     }
-    const open = slots.flatMap((s, i) => (!dishes[i] && isOpen(s) ? [i] : []));
-    for (const i of open) {
-      const [key, count] = [...counts].reduce((min, item) => (item[1] < min[1] ? item : min));
+    const rest = new Map(limits);
+    const open: number[] = [];
+    slots.forEach((slot, i) => {
+      if (dishes[i] || !isOpen(slot)) return;
+      const usable = [...counts].filter(([key]) => (rest.get(key) ?? 1) > 0);
+      if (usable.length === 0) return;
+      const [key, count] = usable.reduce((min, item) => (item[1] < min[1] ? item : min));
       dishes[i] = key;
       counts.set(key, count + 1);
-    }
+      if (rest.has(key)) rest.set(key, rest.get(key)! - 1);
+      open.push(i);
+    });
     return { dishes, open };
   });
 
