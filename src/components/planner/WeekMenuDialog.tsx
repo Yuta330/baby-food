@@ -364,7 +364,7 @@ export function WeekMenuDialog({
         )}
         <section className={styles.section}>
           <h3 className={styles.heading}>用意しない食事(保育園の昼など)</h3>
-          <p className={styles.none}>タップして黒くした食事には、自動で料理を入れません。</p>
+          <p className={styles.none}>タップして選んだ食事には、自動で料理を入れません。</p>
           <div className={styles.skipGrid}>
             {MEAL_LABELS.slice(0, mealCount).map((label, mealIndex) => (
               <Fragment key={label}>

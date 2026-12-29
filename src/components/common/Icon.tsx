@@ -10,6 +10,7 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   close: 'M18 6L6 18M6 6l12 12',
+  share: 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2',
   check: 'M20 6L9 17l-5-5',
 };
 

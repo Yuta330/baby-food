@@ -6,6 +6,12 @@
   --subtle: #f4f4f5;
   --border: #e4e4e7;
   --focus: #71717a;
+  --hover: #ececee;
+  --raised: #ffffff; /* 沈んだ背景の上で選ばれている項目 */
+  --text-faint: #71717a;
+  --border-dashed: #d4d4d8;
+  --backdrop: rgb(9 9 11 / 0.45);
+  --dialog-ring: transparent;
 
   --primary: #18181b;
   --primary-text: #ffffff;
@@ -33,6 +39,44 @@
   color: var(--text);
   background: var(--bg);
   color-scheme: light;
+}
+
+/* data-themeはindex.htmlのスクリプトが決める */
+:root[data-theme='dark'] {
+  --text: #fafafa;
+  --text-muted: #b4b4bd;
+  --bg: #09090b;
+  --surface: #18181b;
+  --subtle: #27272a;
+  --border: #3f3f46;
+  --focus: #a1a1aa;
+  --hover: #323237;
+  --raised: #52525b;
+  --text-faint: #a1a1aa;
+  --border-dashed: #52525b;
+  --backdrop: rgb(0 0 0 / 0.65);
+  --dialog-ring: #3f3f46;
+
+  --primary: #fafafa;
+  --primary-text: #18181b;
+
+  --color-red: #f87171;
+  --color-red-bg: #7f1d1d;
+  --color-red-text: #fecaca;
+  --color-yellow: #facc15;
+  --color-yellow-bg: #713f12;
+  --color-yellow-text: #fef08a;
+  --color-green: #4ade80;
+  --color-green-bg: #14532d;
+  --color-green-text: #bbf7d0;
+
+  --first-bg: #1e3a8a;
+  --first-text: #dbeafe;
+
+  --danger-bg: #7f1d1d;
+  --danger-text: #fca5a5;
+
+  color-scheme: dark;
 }
 
 * {

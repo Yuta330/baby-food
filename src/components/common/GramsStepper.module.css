@@ -29,7 +29,7 @@
 }
 
 .value input::placeholder {
-  color: #71717a;
+  color: var(--text-faint);
   font-size: 14px;
   font-weight: 400;
 }

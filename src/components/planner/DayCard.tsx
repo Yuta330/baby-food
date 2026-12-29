@@ -9,10 +9,12 @@ import {
   splitMealEntries,
   type RecipeGroup,
 } from '../../utils/mealEntries';
+import { formatDayMenu } from '../../utils/menuText';
 import { getDefaultMealCount } from '../../utils/mealSchedule';
 import { getDishKeys, getDishRole, getMissingRoles } from '../../utils/weekMenu';
 import { CategoryDot, CategoryPip } from '../common/CategoryMark';
 import { Icon } from '../common/Icon';
+import { useShareText } from '../common/useShareText';
 import { EntryDialog } from './EntryDialog';
 import { GroupEntriesDialog } from './GroupEntriesDialog';
 import { ROLE_SHORT } from '../common/roleShort';
@@ -54,12 +56,14 @@ export function DayCard({
   mealCountSchedule,
 }: Props) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const shareText = useShareText();
   const day = weekPlan?.days.find((d) => d.date === date);
   const mealCount = Math.max(day ? day.meals.length : 0, getDefaultMealCount(date, mealCountSchedule));
   const dayLabel = getDayLabel(date, weekStartDate);
   const isTodayCard = isToday(date, today);
   const closeDialog = () => setDialog(null);
   const recipeMap = new Map(recipes.map((r) => [r.id, r]));
+  const menuText = formatDayMenu(day, dayLabel, recipeMap, ingredientMap);
   const getEntryName = (entry: PlanEntry) =>
     ingredientMap.get(entry.ingredientId)?.name ?? '(削除された食材)';
   const isFirstThisWeek = (entry: PlanEntry) =>
@@ -126,11 +130,23 @@ export function DayCard({
       data-selected={selected || undefined}
       aria-label={`${formatMonthDay(date)}(${dayLabel})`}
     >
-      <h2 className={styles.dayHeader}>
-        <span className={styles.dayNumber}>{Number(date.slice(8))}</span>
-        {dayLabel}
+      <div className={styles.dayHeader}>
+        <h2 className={styles.dayTitle}>
+          <span className={styles.dayNumber}>{Number(date.slice(8))}</span>
+          {dayLabel}
+        </h2>
         {isTodayCard && <span className={styles.todayLabel}>今日</span>}
-      </h2>
+        {menuText && (
+          <button
+            type="button"
+            className={styles.share}
+            aria-label={`${formatMonthDay(date)}の献立を送る`}
+            onClick={() => shareText(menuText)}
+          >
+            <Icon name="share" />
+          </button>
+        )}
+      </div>
 
       {MEAL_INDEXES.slice(0, mealCount).map((mealIndex) => {
         const entries = day?.meals[mealIndex]?.entries ?? [];
