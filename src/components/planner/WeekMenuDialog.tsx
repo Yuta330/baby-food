@@ -85,8 +85,9 @@ export function WeekMenuDialog({
   const getEntries = ({ date, mealIndex }: MealSlot) =>
     getMealEntries(data.weekPlans, date, mealIndex);
   const isSkipped = (slot: MealSlot) => skippedIds.has(slot.id);
-  // 終わった日の献立は記録なので、自動では変えない
-  const isOpen = (slot: MealSlot) => slot.date >= today && !isSkipped(slot);
+  // 終わった日の献立は記録なので、この画面では変えない(直すときは1食ずつの入力から)
+  const isPast = (slot: MealSlot) => slot.date < today;
+  const isOpen = (slot: MealSlot) => !isPast(slot) && !isSkipped(slot);
   const mealCount = Math.max(...slots.map((s) => s.mealIndex)) + 1;
   const hasOpenSlot = slots.some(isOpen);
   const hasEntries = slots.some((s) => isOpen(s) && getEntries(s).length > 0);
@@ -241,7 +242,9 @@ export function WeekMenuDialog({
       <Dialog
         key="table" // 選ぶ画面のスクロール位置を引き継がない
         title="並びを確認"
-        description="種類を選んで食事をタップすると、料理が順に切り替わります。"
+        description={`種類を選んで食事をタップすると、料理が順に切り替わります。${
+          slots.some(isPast) ? '昨日までの献立は変えられません。' : ''
+        }`}
         keepOnBackdrop
         onClose={onClose}
       >
@@ -292,7 +295,9 @@ export function WeekMenuDialog({
                       aria-label={`${formatMonthDay(date)} ${MEAL_LABELS[slot.mealIndex]}: ${
                         keys.map(getName).join('、') || 'なし'
                       }${status && `(${status})`}`}
-                      disabled={tabCandidates.length === 0 && !keys.some(isInTab)}
+                      disabled={
+                        isPast(slot) || (tabCandidates.length === 0 && !keys.some(isInTab))
+                      }
                       onClick={() => changeCell(slot)}
                     >
                       {keys.map((key) => (
@@ -338,7 +343,7 @@ export function WeekMenuDialog({
             onClick={() => {
               updateWeekMenu(
                 weekStartDate,
-                getMenuChanges(slots, menu, getEntries, recipeMap, ingredientMap),
+                getMenuChanges(slots.filter((s) => !isPast(s)), menu, getEntries, recipeMap, ingredientMap),
               );
               toast('1週間の献立を保存しました');
               onClose();
@@ -411,8 +416,8 @@ export function WeekMenuDialog({
     >
       <p className={styles.hint}>
         {hasOpenSlot
-          ? '料理を選ぶと、区分ごとに1食1品ずつ、偏らないように並べます。作った料理は、作った数までにします。昨日までの日には入れません。'
-          : '終わった週なので、自動では並べられません。'}
+          ? '料理を選ぶと、区分ごとに1食1品ずつ、偏らないように並べます。作った料理は、作った数までにします。昨日までの献立は変わりません。'
+          : '用意する食事がないので、自動では並べられません。'}
       </p>
       <div ref={scrollRef} className={styles.scroll}>
         {mealCount < MAX_MEALS_PER_DAY && (
@@ -437,6 +442,7 @@ export function WeekMenuDialog({
                       type="button"
                       aria-label={`${formatMonthDay(date)}(${dayLabel})の${label}は用意しない`}
                       aria-pressed={isSkipped(slot)}
+                      disabled={isPast(slot)}
                       onClick={() => {
                         const next = new Set(skippedIds);
                         if (!next.delete(slot.id)) next.add(slot.id);

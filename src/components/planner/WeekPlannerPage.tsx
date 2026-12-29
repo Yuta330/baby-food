@@ -54,6 +54,7 @@ export function WeekPlannerPage({
         onChange={onWeekChange}
         todayWeekStart={todayWeekStart}
         onArrange={() => setArranging(true)}
+        arrangeDisabled={weekStartDate < todayWeekStart} // 終わった週には変えられる日がない
         hasMenu={hasMenu}
       />
       <BackupReminder today={today} />
