@@ -9,11 +9,10 @@ import styles from './SummaryTable.module.css';
 interface Props {
   weekStartDate: string;
   onWeekChange: (weekStartDate: string) => void;
-  today: string;
   todayWeekStart: string;
 }
 
-export function WeekSummaryPage({ weekStartDate, onWeekChange, today, todayWeekStart }: Props) {
+export function WeekSummaryPage({ weekStartDate, onWeekChange, todayWeekStart }: Props) {
   const { data, getWeekPlan } = useAppData();
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const weekPlan = getWeekPlan(weekStartDate);
@@ -33,13 +32,7 @@ export function WeekSummaryPage({ weekStartDate, onWeekChange, today, todayWeekS
         onChange={onWeekChange}
         todayWeekStart={todayWeekStart}
       />
-      <DishSummary
-        rows={dishes}
-        recipes={data.recipes}
-        weekPlans={data.weekPlans}
-        weekStartDate={weekStartDate}
-        today={today}
-      />
+      {dishes.length > 0 && <DishSummary rows={dishes} />}
       <SummaryTable rows={rows} />
     </main>
   );

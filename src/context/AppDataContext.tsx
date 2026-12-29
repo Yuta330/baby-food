@@ -32,7 +32,6 @@ export type Action =
   | { type: 'ADD_RECIPE'; recipe: Recipe }
   | { type: 'UPDATE_RECIPE'; recipe: Recipe }
   | { type: 'DELETE_RECIPE'; id: string }
-  | { type: 'SET_RECIPE_STOCKS'; counts: ReadonlyMap<string, number>; date: string }
   | {
       type: 'GROUP_ENTRIES_AS_RECIPE';
       weekStartDate: string;
@@ -214,14 +213,6 @@ export function appDataReducer(state: AppData, action: Action): AppData {
           state.recipes.find((r) => r.id === action.id),
         ),
         recipes: state.recipes.filter((r) => r.id !== action.id),
-      };
-    case 'SET_RECIPE_STOCKS':
-      return {
-        ...state,
-        recipes: state.recipes.map((r) => {
-          const count = action.counts.get(r.id);
-          return count === undefined ? r : { ...r, stock: { count, date: action.date } };
-        }),
       };
     case 'GROUP_ENTRIES_AS_RECIPE':
       return {
@@ -415,7 +406,6 @@ interface AppDataContextValue {
   addRecipe: (recipe: Recipe) => void;
   updateRecipe: (recipe: Recipe) => void;
   deleteRecipe: (id: string) => void;
-  setRecipeStocks: (counts: ReadonlyMap<string, number>, date: string) => void;
   groupEntriesAsRecipe: (
     weekStartDate: string,
     date: string,
@@ -464,7 +454,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     addRecipe: (recipe) => dispatch({ type: 'ADD_RECIPE', recipe }),
     updateRecipe: (recipe) => dispatch({ type: 'UPDATE_RECIPE', recipe }),
     deleteRecipe: (id) => dispatch({ type: 'DELETE_RECIPE', id }),
-    setRecipeStocks: (counts, date) => dispatch({ type: 'SET_RECIPE_STOCKS', counts, date }),
     groupEntriesAsRecipe: (weekStartDate, date, mealIndex, entryIds, recipe) =>
       dispatch({
         type: 'GROUP_ENTRIES_AS_RECIPE',

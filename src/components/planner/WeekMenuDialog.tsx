@@ -14,7 +14,6 @@ import { createId } from '../../utils/id';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
 import { getMealEntries, resolveRecipeName, splitMealEntries } from '../../utils/mealEntries';
 import { getRecipeUsageMap, searchRecipes } from '../../utils/recipeInsight';
-import { getShortage, getWeekStocks } from '../../utils/stock';
 import {
   arrangeWeekMenu,
   cycleDish,
@@ -38,7 +37,7 @@ import { useToast } from '../common/Toast';
 import { ROLE_SHORT } from '../common/roleShort';
 import { RecipeForm } from '../recipes/RecipeForm';
 import { RoleSelect } from '../recipes/RoleSelect';
-import { getRecipeNotes, getStockNotes } from './recipeNotes';
+import { getRecipeNotes } from './recipeNotes';
 import styles from './WeekMenuDialog.module.css';
 import ui from '../common/ui.module.css';
 
@@ -101,7 +100,6 @@ export function WeekMenuDialog({
     addDays(weekStartDate, -RECENT_DAYS),
   );
   const recipes = searchRecipes(data.recipes, '', ingredientMap, usage);
-  const stocks = getWeekStocks(data.recipes, data.weekPlans, weekStartDate, today);
   const unsorted = recipes.filter((r) => !getRecipeRole(r));
 
   const findRecipe = (key: DishKey) =>
@@ -176,12 +174,6 @@ export function WeekMenuDialog({
   if (menu) {
     const countOf = (key: DishKey) =>
       [...menu.values()].filter((keys) => keys.includes(key)).length;
-    const stockOf = (key: DishKey) => stocks.get(findRecipe(key)?.id ?? '');
-    const shortages = [...new Set([...menu.values()].flat())].flatMap((key) => {
-      const servings = slots.filter((s) => s.date >= today && menu.get(s.id)?.includes(key));
-      const shortage = getShortage(stockOf(key), servings.length);
-      return shortage > 0 ? [`${getName(key)} あと${shortage}食分`] : [];
-    });
     // 区分のわからない料理や単品の食材は「その他」で扱う
     const isInTab = (key: DishKey) => (getRole(key) ?? OTHER_ROLE) === tab;
     const hasOther = [...candidates, ...[...menu.values()].flat()].some(
@@ -218,13 +210,9 @@ export function WeekMenuDialog({
         />
         <p className={styles.order}>
           {tabCandidates.length > 0
-            ? [
-                ...tabCandidates.map((key) => {
-                  const left = stockOf(key)?.left;
-                  return `${getName(key)}(${countOf(key)}食${left ? `・残り${left}` : ''})`;
-                }),
-                'なし',
-              ].join(' → ')
+            ? [...tabCandidates.map((key) => `${getName(key)}(${countOf(key)}食)`), 'なし'].join(
+                ' → ',
+              )
             : 'この種類の料理を選んでいません。「選び直す」から選べます。'}
         </p>
         <div className={styles.table}>
@@ -282,11 +270,6 @@ export function WeekMenuDialog({
             ? `足りない食事が${lackingCount}食あります(保存はできます)`
             : '今日以降の食事は、すべてそろっています'}
         </p>
-        {shortages.length > 0 && (
-          <p className={styles.missing} role="status">
-            残り数が足りません: {shortages.join('、')}
-          </p>
-        )}
         <DialogFooter>
           <button
             type="button"
@@ -347,7 +330,7 @@ export function WeekMenuDialog({
             key={key}
             label={recipe.name}
             selected={picked.has(key)}
-            notes={[...getStockNotes(stocks.get(recipe.id)), ...notes]}
+            notes={notes}
             disabled={disabled}
             onToggle={() => {
               if (!recipeMap.has(recipe.id)) addRecipe(recipe);
