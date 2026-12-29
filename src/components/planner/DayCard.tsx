@@ -209,7 +209,6 @@ export function DayCard({
         <MealDialog
           weekStartDate={weekStartDate}
           date={date}
-          today={today}
           mealIndex={dialog.mealIndex}
           entries={dialogEntries}
           ingredientMap={ingredientMap}

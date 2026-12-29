@@ -34,7 +34,6 @@ function App() {
           <WeekSummaryPage
             weekStartDate={weekStartDate}
             onWeekChange={setWeekStartDate}
-            today={today}
             todayWeekStart={todayWeekStart}
           />
         )}
