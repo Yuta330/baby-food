@@ -180,6 +180,21 @@ export function WeekMenuDialog({
       ),
   );
 
+  // 作った料理のほかに、最初から一覧に出す料理。選び外しで動かないよう、開いたときに決める
+  const [shownKeys, setShownKeys] = useState<ReadonlySet<DishKey>>(picked);
+  const [expandedRoles, setExpandedRoles] = useState<ReadonlySet<RecipeRole>>(new Set());
+  /** 作った料理があるときは、作っていない料理を隠しておく。果物とヨーグルトは作り置きしないので隠さない */
+  const isFolded = (recipe: Recipe, role: RecipeRole) => {
+    const key = recipeKey(recipe.id);
+    return (
+      cookedLimits.size > 0 &&
+      role !== FRUIT_ROLE &&
+      !expandedRoles.has(role) &&
+      !cookedLimits.has(key) &&
+      !shownKeys.has(key)
+    );
+  };
+
   const togglePick = (key: DishKey) =>
     setPicked((prev) => {
       const next = new Set(prev);
@@ -364,6 +379,7 @@ export function WeekMenuDialog({
         onSave={(name, items, role) => {
           const recipe = { id: createId(), name, items, role };
           addRecipe(recipe);
+          setShownKeys(new Set(shownKeys).add(recipeKey(recipe.id)));
           // 禁止食材を含む料理は登録だけにする
           if (!notesOf(recipe).disabled) togglePick(recipeKey(recipe.id));
           toast(`${name}を登録しました`);
@@ -479,6 +495,8 @@ export function WeekMenuDialog({
           if (role === FRUIT_ROLE) {
             list.push(...getFruitYogurtSuggestions(data.ingredients, data.recipes));
           }
+          const visible = list.filter((r) => !isFolded(r, role));
+          const foldedCount = list.length - visible.length;
           const isLacking = role !== OTHER_ROLE && !list.some((r) => picked.has(recipeKey(r.id)));
           return (
             <section key={role} className={styles.section} aria-label={role}>
@@ -489,15 +507,33 @@ export function WeekMenuDialog({
                   <span className={styles.missing}> まだ選んでいません</span>
                 )}
               </h3>
-              {list.length > 0 ? (
-                renderChips(list)
+              {visible.length > 0 ? (
+                renderChips(visible)
               ) : (
-                <p className={styles.none}>登録された料理がありません</p>
+                <p className={styles.none}>
+                  {foldedCount > 0 ? '作った料理がありません' : '登録された料理がありません'}
+                </p>
               )}
-              <button type="button" className={styles.create} onClick={() => openRecipeForm(role)}>
-                <Icon name="plus" size={14} />
-                新しい{role === OTHER_ROLE ? '料理' : role}を登録
-              </button>
+              <div className={styles.actions}>
+                {foldedCount > 0 && (
+                  <button
+                    type="button"
+                    className={styles.create}
+                    aria-label={`ほかの${role === OTHER_ROLE ? '料理' : role}${foldedCount}品から選ぶ`}
+                    onClick={() => setExpandedRoles(new Set(expandedRoles).add(role))}
+                  >
+                    ほかの{foldedCount}品から選ぶ
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.create}
+                  onClick={() => openRecipeForm(role)}
+                >
+                  <Icon name="plus" size={14} />
+                  新しい{role === OTHER_ROLE ? '料理' : role}を登録
+                </button>
+              </div>
             </section>
           );
         })}
