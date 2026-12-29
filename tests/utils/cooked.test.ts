@@ -36,7 +36,7 @@ const cookedIdsOn = (data: AppData, date: string) =>
 describe('作った料理の割り当て', () => {
   it('食事に入れると減り、外すと戻る', () => {
     const added = add(state(cooked('c', 3)), WEEK, dish('g1'));
-    expect(status(added)).toEqual({ left: 2, cookedOn: SUNDAY, isInUse: true });
+    expect(status(added)).toEqual({ left: 2, cookedOn: SUNDAY, planned: 1 });
     const removed = appDataReducer(added, {
       type: 'DELETE_RECIPE_GROUP',
       weekStartDate: WEEK,
@@ -44,7 +44,7 @@ describe('作った料理の割り当て', () => {
       mealIndex: 0,
       recipeGroupId: 'g1',
     });
-    expect(status(removed)).toEqual({ left: 3, cookedOn: SUNDAY, isInUse: false });
+    expect(status(removed)).toEqual({ left: 3, cookedOn: SUNDAY, planned: 0 });
   });
 
   it('古いものから割り当て、作った数を超えた分は割り当てない', () => {
@@ -67,10 +67,18 @@ describe('作った料理の割り当て', () => {
     ]);
   });
 
+  it('食べた分は手元の数から減り、あと入れられる数は変わらない', () => {
+    let data = add(state(cooked('c', 5)), WEEK, dish('g1'));
+    data = add(data, '2026-12-30', dish('g2'));
+    expect(status(data, WEEK)).toMatchObject({ left: 3, planned: 2 });
+    expect(status(data, '2026-12-29')).toMatchObject({ left: 3, planned: 1 });
+    expect(status(data, '2026-12-31')).toMatchObject({ left: 3, planned: 0 });
+  });
+
   it('食べ終えた料理も、週の初めから見れば使用中', () => {
     const data = add(state(cooked('c', 1)), WEEK, dish('g1'));
-    expect(status(data, '2026-12-30')).toMatchObject({ left: 0, isInUse: false });
-    expect(status(data, WEEK)).toMatchObject({ left: 0, isInUse: true });
+    expect(status(data, '2026-12-30')).toMatchObject({ left: 0, planned: 0 });
+    expect(status(data, WEEK)).toMatchObject({ left: 0, planned: 1 });
   });
 
   it('作る前の日の食事には割り当てない', () => {

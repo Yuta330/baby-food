@@ -144,7 +144,7 @@ export function WeekMenuDialog({
   const cookedLimits = new Map<DishKey, number>(
     data.recipes.flatMap((recipe) => {
       const status = cookedStatus.get(recipe.id);
-      if (!status || (status.left === 0 && !status.isInUse)) return [];
+      if (!status || (status.left === 0 && status.planned === 0)) return [];
       const assigned = slots.filter((s) =>
         getEntries(s).some((e) => e.recipeId === recipe.id && e.cookedId),
       );

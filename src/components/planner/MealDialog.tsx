@@ -152,7 +152,7 @@ export function MealDialog({
     const current = groups.filter((g) => g.recipeId === recipe.id).flatMap((g) => g.entries);
     const cooked = cookedStatus.get(recipe.id);
     const isOver =
-      cooked?.left === 0 && cooked.isInUse && current.length > 0 && !current.some((e) => e.cookedId);
+      cooked?.left === 0 && cooked.planned > 0 && current.length > 0 && !current.some((e) => e.cookedId);
     const cookedNotes: ChoiceNote[] = isCooked(recipe.id)
       ? [{ text: `あと${cooked?.left ?? 0}食`, tone: 'info' }]
       : isOver
