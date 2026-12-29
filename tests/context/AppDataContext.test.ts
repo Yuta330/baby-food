@@ -4,7 +4,7 @@ import { appDataReducer } from '../../src/context/AppDataContext';
 import type { AppData } from '../../src/types';
 
 function emptyState(): AppData {
-  return { ingredients: [], weekPlans: [], settings: {}, recipes: [] };
+  return { ingredients: [], weekPlans: [], settings: {}, recipes: [], cookedDishes: [] };
 }
 
 describe('appDataReducer / ADD_ENTRY', () => {

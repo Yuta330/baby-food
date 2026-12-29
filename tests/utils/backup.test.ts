@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AppData, AppSettings } from '../../src/types';
-import { isBackupDue, parseBackupFile } from '../../src/utils/backup';
+import { createBackupFile, isBackupDue, parseBackupFile } from '../../src/utils/backup';
 
 const appData = (settings: AppSettings, menuDate?: string): AppData => ({
   ingredients: [],
   recipes: [],
+  cookedDishes: [],
   settings,
   weekPlans: [
     {
@@ -63,5 +64,13 @@ describe('parseBackupFile', () => {
   it('作った日のわからないファイルも復元できる', () => {
     expect(restore().lastBackupDate).toBeUndefined();
     expect(restore('x').lastBackupDate).toBeUndefined();
+  });
+
+  it('作った料理も保存・復元する。登録できるようになる前のファイルでは空にする', () => {
+    const cookedDishes = [{ id: 'c', recipeId: 'soup', count: 3, date: '2026-12-27' }];
+    const file = createBackupFile({ ...appData({}), cookedDishes });
+    expect(parseBackupFile(JSON.stringify(file)).cookedDishes).toEqual(cookedDishes);
+    const old = { ...file, data: { ...file.data, cookedDishes: undefined } };
+    expect(parseBackupFile(JSON.stringify(old)).cookedDishes).toEqual([]);
   });
 });

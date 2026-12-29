@@ -5,6 +5,7 @@ import type {
   Ingredient,
   Meal,
   MealCountSchedule,
+  CookedDish,
   PlanEntry,
   Recipe,
   WeekPlan,
@@ -12,6 +13,7 @@ import type {
 import { presetIngredients } from '../data/presetIngredients';
 import { presetRecipes } from '../data/presetRecipes';
 import { getWeekDates } from '../utils/date';
+import { assignCooked, withCookedLeft } from '../utils/cooked';
 import { createId } from '../utils/id';
 import type { MealChange } from '../utils/weekMenu';
 
@@ -32,6 +34,8 @@ export type Action =
   | { type: 'ADD_RECIPE'; recipe: Recipe }
   | { type: 'UPDATE_RECIPE'; recipe: Recipe }
   | { type: 'DELETE_RECIPE'; id: string }
+  | { type: 'ADD_COOKED_DISHES'; cookedDishes: CookedDish[] }
+  | { type: 'SET_COOKED_LEFT'; recipeId: string; left: number }
   | {
       type: 'GROUP_ENTRIES_AS_RECIPE';
       weekStartDate: string;
@@ -146,7 +150,10 @@ export function appDataReducer(state: AppData, action: Action): AppData {
           updateDay(weekPlan, action.date, (day) =>
             updateMealAt(day, action.mealIndex, (meal) => ({
               ...meal,
-              entries: [...meal.entries, ...action.entries],
+              entries: [
+                ...meal.entries,
+                ...assignCooked(action.entries, action.date, state.cookedDishes, state.weekPlans),
+              ],
             })),
           ),
         ),
@@ -175,25 +182,40 @@ export function appDataReducer(state: AppData, action: Action): AppData {
           ),
         ),
       };
-    case 'UPDATE_WEEK_MENU':
+    case 'UPDATE_WEEK_MENU': {
+      const updateMeals = (
+        weekPlans: WeekPlan[],
+        change: MealChange,
+        update: (entries: PlanEntry[]) => PlanEntry[],
+      ) =>
+        withWeekPlan(weekPlans, action.weekStartDate, (weekPlan) =>
+          updateDay(weekPlan, change.date, (day) =>
+            updateMealAt(day, change.mealIndex, (meal) => ({
+              ...meal,
+              entries: update(meal.entries),
+            })),
+          ),
+        );
+      // 外した分の作った料理も割り当てられるよう、すべて外してから加える
+      const removed = action.changes.reduce(
+        (weekPlans, change) =>
+          updateMeals(weekPlans, change, (entries) =>
+            entries.filter((e) => !change.removedEntryIds.includes(e.id)),
+          ),
+        state.weekPlans,
+      );
       return {
         ...state,
-        weekPlans: withWeekPlan(state.weekPlans, action.weekStartDate, (weekPlan) =>
-          action.changes.reduce(
-            (plan, change) =>
-              updateDay(plan, change.date, (day) =>
-                updateMealAt(day, change.mealIndex, (meal) => ({
-                  ...meal,
-                  entries: [
-                    ...meal.entries.filter((e) => !change.removedEntryIds.includes(e.id)),
-                    ...change.addedEntries,
-                  ],
-                })),
-              ),
-            weekPlan,
-          ),
+        weekPlans: action.changes.reduce(
+          (weekPlans, change) =>
+            updateMeals(weekPlans, change, (entries) => [
+              ...entries,
+              ...assignCooked(change.addedEntries, change.date, state.cookedDishes, weekPlans),
+            ]),
+          removed,
         ),
       };
+    }
     case 'SET_BABY_BIRTHDAY':
       return { ...state, settings: { ...state.settings, babyBirthday: action.babyBirthday } };
     case 'SET_MEAL_COUNT_SCHEDULE':
@@ -213,6 +235,19 @@ export function appDataReducer(state: AppData, action: Action): AppData {
           state.recipes.find((r) => r.id === action.id),
         ),
         recipes: state.recipes.filter((r) => r.id !== action.id),
+        cookedDishes: state.cookedDishes.filter((c) => c.recipeId !== action.id),
+      };
+    case 'ADD_COOKED_DISHES':
+      return { ...state, cookedDishes: [...state.cookedDishes, ...action.cookedDishes] };
+    case 'SET_COOKED_LEFT':
+      return {
+        ...state,
+        cookedDishes: withCookedLeft(
+          state.cookedDishes,
+          state.weekPlans,
+          action.recipeId,
+          action.left,
+        ),
       };
     case 'GROUP_ENTRIES_AS_RECIPE':
       return {
@@ -292,6 +327,7 @@ function loadLegacyAppData(): AppData | null {
       weekPlans: migrateLegacyWeekPlans(parsed.weekPlans),
       settings: {},
       recipes: [],
+      cookedDishes: [],
     };
   } catch {
     return null;
@@ -365,6 +401,7 @@ function loadAppData(): AppData {
             weekPlans: [],
             settings: {},
             recipes: [],
+            cookedDishes: [],
           }
         );
       }
@@ -374,9 +411,10 @@ function loadAppData(): AppData {
         weekPlans: Array.isArray(parsed.weekPlans) ? parsed.weekPlans : [],
         settings: parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {},
         recipes: Array.isArray(parsed.recipes) ? parsed.recipes : [],
+        cookedDishes: Array.isArray(parsed.cookedDishes) ? parsed.cookedDishes : [],
       };
     } catch {
-      return { ingredients: presetIngredients, weekPlans: [], settings: {}, recipes: [] };
+      return { ingredients: presetIngredients, weekPlans: [], settings: {}, recipes: [], cookedDishes: [] };
     }
   })();
 
@@ -406,6 +444,8 @@ interface AppDataContextValue {
   addRecipe: (recipe: Recipe) => void;
   updateRecipe: (recipe: Recipe) => void;
   deleteRecipe: (id: string) => void;
+  addCookedDishes: (cookedDishes: CookedDish[]) => void;
+  setCookedLeft: (recipeId: string, left: number) => void;
   groupEntriesAsRecipe: (
     weekStartDate: string,
     date: string,
@@ -454,6 +494,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     addRecipe: (recipe) => dispatch({ type: 'ADD_RECIPE', recipe }),
     updateRecipe: (recipe) => dispatch({ type: 'UPDATE_RECIPE', recipe }),
     deleteRecipe: (id) => dispatch({ type: 'DELETE_RECIPE', id }),
+    addCookedDishes: (cookedDishes) => dispatch({ type: 'ADD_COOKED_DISHES', cookedDishes }),
+    setCookedLeft: (recipeId, left) => dispatch({ type: 'SET_COOKED_LEFT', recipeId, left }),
     groupEntriesAsRecipe: (weekStartDate, date, mealIndex, entryIds, recipe) =>
       dispatch({
         type: 'GROUP_ENTRIES_AS_RECIPE',

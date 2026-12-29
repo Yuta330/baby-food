@@ -81,6 +81,21 @@ describe('arrangeWeekMenu', () => {
   });
 });
 
+describe('arrangeWeekMenuの食数の上限', () => {
+  it('作った数までしか入れず、足りない分は週の後ろを空ける', () => {
+    const limits = new Map([
+      ['m1', 3],
+      ['m2', 8],
+      ['m3', 0],
+    ]);
+    const menu = arrangeWeekMenu(slots, new Map(), picks, getRole, () => true, limits);
+    expect(['m1', 'm2', 'm3'].map((key) => count(menu, key))).toEqual([3, 8, 0]);
+    const filled = slots.map((s) => menu.get(s.id)!.some((key) => getRole(key) === 'メイン'));
+    expect(filled).toEqual(slots.map((_, i) => i < 11));
+    expect(count(menu, 's1')).toBe(7);
+  });
+});
+
 describe('getMenuChanges / UPDATE_WEEK_MENU', () => {
   const ingredientMap = new Map<string, Ingredient>([
     ['a', { id: 'a', name: '米', category: '黄' }],
@@ -96,7 +111,7 @@ describe('getMenuChanges / UPDATE_WEEK_MENU', () => {
       { id: 'e3', ingredientId: 'a', recipeId: 'gone', recipeGroupId: 'g2' },
     ];
     const state = appDataReducer(
-      { ingredients: [], weekPlans: [], settings: {}, recipes: [] },
+      { ingredients: [], weekPlans: [], settings: {}, recipes: [], cookedDishes: [] },
       { type: 'ADD_ENTRIES', weekStartDate: WEEK, date: WEEK, mealIndex: 0, entries },
     );
     const menu: WeekMenu = new Map([

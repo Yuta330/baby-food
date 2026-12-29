@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Ingredient, PlanEntry, Recipe } from '../../types';
-import { FOOD_CATEGORIES, MEAL_LABELS } from '../../types';
+import { FOOD_CATEGORIES, MEAL_LABELS, MEAL_ROLES } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
+import { getCookedStatus } from '../../utils/cooked';
 import { addDays, formatMonthDay, getAgeInMonths, getDayLabel } from '../../utils/date';
 import { createId } from '../../utils/id';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
@@ -18,6 +19,7 @@ import {
   normalizeText,
   searchRecipes,
 } from '../../utils/recipeInsight';
+import { getRecipeRole } from '../../utils/weekMenu';
 import { CategoryPip } from '../common/CategoryMark';
 import { ChoiceChip, ChoiceChips, IngredientChips, type ChoiceNote } from '../common/ChoiceChip';
 import { SearchInput } from '../common/SearchInput';
@@ -34,6 +36,7 @@ const RECIPE_LIMIT = 12;
 interface Props {
   weekStartDate: string;
   date: string;
+  today: string;
   mealIndex: number;
   entries: PlanEntry[]; // この食事に今入っている内容
   ingredientMap: Map<string, Ingredient>;
@@ -45,6 +48,7 @@ interface Props {
 export function MealDialog({
   weekStartDate,
   date,
+  today,
   mealIndex,
   entries,
   ingredientMap,
@@ -117,13 +121,56 @@ export function MealDialog({
     addDays(date, -RECENT_DAYS),
   );
   const recipes = searchRecipes(data.recipes, query, ingredientMap, usage);
+  const cookedStatus = getCookedStatus(
+    data.cookedDishes,
+    data.weekPlans,
+    weekStartDate < today ? weekStartDate : today,
+    date,
+  );
+  const isCooked = (id: string) =>
+    (cookedStatus.get(id)?.left ?? 0) > 0 ||
+    groups.some((g) => g.recipeId === id && g.entries.some((e) => e.cookedId)) ||
+    removed.get(id)?.some((e) => e.cookedId) === true;
+  const roleOrder = (recipe: Recipe) => {
+    const index = MEAL_ROLES.findIndex((role) => role === getRecipeRole(recipe));
+    return index === -1 ? MEAL_ROLES.length : index;
+  };
+  const cookedRecipes = recipes
+    .filter((r) => isCooked(r.id))
+    .sort((a, b) => roleOrder(a) - roleOrder(b));
+  const otherRecipes = recipes.filter((r) => !isCooked(r.id));
   const visibleRecipes =
     keyword || showAll
-      ? recipes
-      : recipes.filter(
+      ? otherRecipes
+      : otherRecipes.filter(
           (r, i) => i < RECIPE_LIMIT || selectedRecipeIds.has(r.id) || removed.has(r.id),
         );
   const ingredients = data.ingredients.filter((i) => normalizeText(i.name).includes(keyword));
+
+  const renderRecipe = (recipe: Recipe) => {
+    const { notes, disabled } = notesOf(recipe);
+    const current = groups.filter((g) => g.recipeId === recipe.id).flatMap((g) => g.entries);
+    const cooked = cookedStatus.get(recipe.id);
+    const isOver =
+      cooked?.left === 0 && cooked.isInUse && current.length > 0 && !current.some((e) => e.cookedId);
+    const cookedNotes: ChoiceNote[] = isCooked(recipe.id)
+      ? [{ text: `あと${cooked?.left ?? 0}食`, tone: 'info' }]
+      : isOver
+        ? [{ text: '作った数より多い', tone: 'info' }]
+        : [];
+    return (
+      <ChoiceChip
+        key={recipe.id}
+        label={recipe.name}
+        selected={current.length > 0}
+        notes={[...cookedNotes, ...notes]}
+        disabled={disabled && current.length === 0}
+        onToggle={() =>
+          toggle(recipe.id, current, () => createRecipeEntries(recipe, ingredientMap))
+        }
+      />
+    );
+  };
 
   if (creatingRecipe) {
     return (
@@ -181,29 +228,18 @@ export function MealDialog({
       />
 
       <div className={styles.choices}>
-        <h3 className={styles.heading}>料理</h3>
-        <ChoiceChips>
-          {visibleRecipes.map((recipe) => {
-            const { notes, disabled } = notesOf(recipe);
-            const current = groups.filter((g) => g.recipeId === recipe.id).flatMap((g) => g.entries);
-            return (
-              <ChoiceChip
-                key={recipe.id}
-                label={recipe.name}
-                selected={current.length > 0}
-                notes={notes}
-                disabled={disabled && current.length === 0}
-                onToggle={() =>
-                  toggle(recipe.id, current, () => createRecipeEntries(recipe, ingredientMap))
-                }
-              />
-            );
-          })}
-        </ChoiceChips>
+        {cookedRecipes.length > 0 && (
+          <div className={styles.cooked}>
+            <h3 className={styles.heading}>作った料理</h3>
+            <ChoiceChips>{cookedRecipes.map(renderRecipe)}</ChoiceChips>
+          </div>
+        )}
+        <h3 className={styles.heading}>{cookedRecipes.length > 0 ? 'そのほかの料理' : '料理'}</h3>
+        <ChoiceChips>{visibleRecipes.map(renderRecipe)}</ChoiceChips>
         <div className={styles.actions}>
-          {visibleRecipes.length < recipes.length && (
+          {visibleRecipes.length < otherRecipes.length && (
             <button type="button" className={styles.action} onClick={() => setShowAll(true)}>
-              すべての料理を表示({recipes.length})
+              すべての料理を表示({otherRecipes.length})
             </button>
           )}
           <button type="button" className={styles.action} onClick={() => setCreatingRecipe(true)}>

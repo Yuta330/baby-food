@@ -2,6 +2,7 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { Ingredient, MealRole, Recipe, RecipeRole } from '../../types';
 import { MAX_MEALS_PER_DAY, MEAL_LABELS, MEAL_ROLES, OTHER_ROLE } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
+import { getCookedStatus } from '../../utils/cooked';
 import {
   addDays,
   formatMonthDay,
@@ -99,7 +100,16 @@ export function WeekMenuDialog({
     addDays(weekStartDate, -1),
     addDays(weekStartDate, -RECENT_DAYS),
   );
-  const recipes = searchRecipes(data.recipes, '', ingredientMap, usage);
+  const cookedStatus = getCookedStatus(
+    data.cookedDishes,
+    data.weekPlans,
+    weekStartDate < today ? weekStartDate : today,
+  );
+  const leftOf = (recipe: Recipe) => cookedStatus.get(recipe.id)?.left ?? 0;
+  // 作った料理を先に並べる
+  const recipes = searchRecipes(data.recipes, '', ingredientMap, usage).sort(
+    (a, b) => Number(leftOf(b) > 0) - Number(leftOf(a) > 0),
+  );
   const unsorted = recipes.filter((r) => !getRecipeRole(r));
 
   const findRecipe = (key: DishKey) =>
@@ -129,13 +139,42 @@ export function WeekMenuDialog({
     return food !== undefined && getRecommendationStatus(food, ageMonths) !== 'forbidden';
   };
 
-  // 今日以降に入っている料理は、選んだ状態から始める
+  // 作った数の決まっている料理と、その週に割り当てられる食数
+  const cookedLimits = new Map<DishKey, number>(
+    data.recipes.flatMap((recipe) => {
+      const status = cookedStatus.get(recipe.id);
+      if (!status || (status.left === 0 && !status.isInUse)) return [];
+      const assigned = slots.filter((s) =>
+        getEntries(s).some((e) => e.recipeId === recipe.id && e.cookedId),
+      );
+      return [[recipeKey(recipe.id), status.left + assigned.length]];
+    }),
+  );
+  /** 下書きどおりに割り当てたとき、あと何食残るか。負なら作った数を超えている */
+  const getCookedLeft = (key: DishKey, draft: WeekMenu) => {
+    const limit = cookedLimits.get(key);
+    if (limit === undefined) return undefined;
+    const used = slots.filter((slot) => {
+      if (!draft.get(slot.id)?.includes(key)) return false;
+      const entries = getEntries(slot).filter((e) => recipeKey(e.recipeId ?? '') === key);
+      // 作った料理からではない食事は、そのまま残す限り数に入れない
+      return entries.length === 0 || entries.some((e) => e.cookedId);
+    });
+    return limit - used.length;
+  };
+
+  // 今日以降に入っている料理と、まだ割り当てていない作った料理は、選んだ状態から始める
   const [picked, setPicked] = useState<ReadonlySet<DishKey>>(
     () =>
       new Set(
         slots
           .filter(isOpen)
           .flatMap((s) => getDishKeys(getEntries(s), recipeMap))
+          .concat(
+            hasOpenSlot
+              ? recipes.filter((r) => leftOf(r) > 0).map((r) => recipeKey(r.id))
+              : [],
+          )
           .filter((key) => findRecipe(key) && canPlace(key)),
       ),
   );
@@ -164,6 +203,7 @@ export function WeekMenuDialog({
       picks,
       getRole,
       isOpen,
+      new Map([...cookedLimits.keys()].map((key) => [key, getCookedLeft(key, current)!])),
     );
     const next = auto ? new Map([...current, ...arranged]) : current;
     setMenu(next);
@@ -174,6 +214,10 @@ export function WeekMenuDialog({
   if (menu) {
     const countOf = (key: DishKey) =>
       [...menu.values()].filter((keys) => keys.includes(key)).length;
+    const overs = [...cookedLimits.keys()].flatMap((key) => {
+      const left = getCookedLeft(key, menu)!;
+      return left < 0 ? [`${getName(key)} ${-left}食分`] : [];
+    });
     // 区分のわからない料理や単品の食材は「その他」で扱う
     const isInTab = (key: DishKey) => (getRole(key) ?? OTHER_ROLE) === tab;
     const hasOther = [...candidates, ...[...menu.values()].flat()].some(
@@ -210,9 +254,14 @@ export function WeekMenuDialog({
         />
         <p className={styles.order}>
           {tabCandidates.length > 0
-            ? [...tabCandidates.map((key) => `${getName(key)}(${countOf(key)}食)`), 'なし'].join(
-                ' → ',
-              )
+            ? [
+                ...tabCandidates.map((key) => {
+                  const left = getCookedLeft(key, menu);
+                  const rest = left === undefined ? '' : `・あと${Math.max(0, left)}`;
+                  return `${getName(key)}(${countOf(key)}食${rest})`;
+                }),
+                'なし',
+              ].join(' → ')
             : 'この種類の料理を選んでいません。「選び直す」から選べます。'}
         </p>
         <div className={styles.table}>
@@ -270,6 +319,11 @@ export function WeekMenuDialog({
             ? `足りない食事が${lackingCount}食あります(保存はできます)`
             : '今日以降の食事は、すべてそろっています'}
         </p>
+        {overs.length > 0 && (
+          <p className={styles.none} role="status">
+            作った数より多く入れています: {overs.join('、')}
+          </p>
+        )}
         <DialogFooter>
           <button
             type="button"
@@ -330,7 +384,11 @@ export function WeekMenuDialog({
             key={key}
             label={recipe.name}
             selected={picked.has(key)}
-            notes={notes}
+            notes={
+              cookedLimits.has(key)
+                ? [{ text: `あと${leftOf(recipe)}食`, tone: 'info' }, ...notes]
+                : notes
+            }
             disabled={disabled}
             onToggle={() => {
               if (!recipeMap.has(recipe.id)) addRecipe(recipe);
@@ -353,7 +411,7 @@ export function WeekMenuDialog({
     >
       <p className={styles.hint}>
         {hasOpenSlot
-          ? '作る料理を選ぶと、区分ごとに1食1品ずつ、偏らないように並べます。昨日までの日には入れません。'
+          ? '料理を選ぶと、区分ごとに1食1品ずつ、偏らないように並べます。作った料理は、作った数までにします。昨日までの日には入れません。'
           : '終わった週なので、自動では並べられません。'}
       </p>
       <div ref={scrollRef} className={styles.scroll}>

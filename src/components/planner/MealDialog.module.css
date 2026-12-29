@@ -1,5 +1,6 @@
 .copies {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 長い料理名で画面からはみ出さないようにする */
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -44,6 +45,10 @@
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
+}
+
+.cooked {
+  margin-bottom: 16px;
 }
 
 .actions {

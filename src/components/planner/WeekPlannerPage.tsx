@@ -15,12 +15,19 @@ interface Props {
   onWeekChange: (weekStartDate: string) => void;
   today: string;
   todayWeekStart: string;
+  startArranging?: boolean; // 1週間の献立を組む画面を開いた状態で始める
 }
 
-export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekStart }: Props) {
+export function WeekPlannerPage({
+  weekStartDate,
+  onWeekChange,
+  today,
+  todayWeekStart,
+  startArranging = false,
+}: Props) {
   const { data, getWeekPlan } = useAppData();
   const [pickedDate, setPickedDate] = useState(today);
-  const [arranging, setArranging] = useState(false);
+  const [arranging, setArranging] = useState(startArranging);
   const weekPlan = getWeekPlan(weekStartDate);
   const dates = getWeekDates(weekStartDate);
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
