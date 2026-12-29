@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { useAppData } from '../../context/AppDataContext';
 import { getAgeInMonths } from '../../utils/date';
+import { THEMES, getTheme, setTheme, type Theme } from '../../utils/theme';
+import { Segmented } from '../common/Segmented';
 import { BackupControls } from '../layout/BackupControls';
 import styles from './SettingsPage.module.css';
 import ui from '../common/ui.module.css';
 
 export function SettingsPage({ today }: { today: string }) {
   const { data, setBabyBirthday, setMealCountSchedule } = useAppData();
+  const [theme, setThemeState] = useState(getTheme);
   const ageMonths = getAgeInMonths(data.settings.babyBirthday, today);
   const schedule = data.settings.mealCountSchedule ?? {};
   const scheduleInvalid =
@@ -76,6 +80,22 @@ export function SettingsPage({ today }: { today: string }) {
               3食目の開始日は、2食目の開始日以降にしてください。
             </p>
           )}
+        </section>
+
+        <section className={`${ui.card} ${styles.section}`}>
+          <div>
+            <h2 className={styles.title}>画面の明るさ</h2>
+            <p className={styles.hint}>「自動」では、端末の設定に合わせて切り替わります。</p>
+          </div>
+          <Segmented<Theme>
+            label="画面の明るさ"
+            options={THEMES}
+            value={theme}
+            onChange={(next) => {
+              setTheme(next);
+              setThemeState(next);
+            }}
+          />
         </section>
 
         <section className={`${ui.card} ${styles.section}`}>

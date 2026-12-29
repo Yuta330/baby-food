@@ -107,7 +107,7 @@
 
 @media (hover: hover) {
   .row:hover {
-    background: #ececee;
+    background: var(--hover);
   }
 }
 
@@ -124,7 +124,7 @@
 
 @media (hover: hover) {
   .dish:hover {
-    background: #ececee;
+    background: var(--hover);
   }
 }
 
@@ -214,7 +214,7 @@
   }
 
   .stripButton.today {
-    border-color: #71717a;
+    border-color: var(--focus);
   }
 
   .stripButton[aria-pressed='true'] {
