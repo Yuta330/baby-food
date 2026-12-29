@@ -18,13 +18,14 @@ import {
   normalizeText,
   searchRecipes,
 } from '../../utils/recipeInsight';
+import { getWeekServings, getWeekStocks } from '../../utils/stock';
 import { CategoryPip } from '../common/CategoryMark';
 import { ChoiceChip, ChoiceChips, IngredientChips, type ChoiceNote } from '../common/ChoiceChip';
 import { SearchInput } from '../common/SearchInput';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { Icon } from '../common/Icon';
 import { RecipeForm } from '../recipes/RecipeForm';
-import { getRecipeNotes } from './recipeNotes';
+import { getRecipeNotes, getStockNotes } from './recipeNotes';
 import styles from './MealDialog.module.css';
 import ui from '../common/ui.module.css';
 
@@ -34,6 +35,7 @@ const RECIPE_LIMIT = 12;
 interface Props {
   weekStartDate: string;
   date: string;
+  today: string;
   mealIndex: number;
   entries: PlanEntry[]; // この食事に今入っている内容
   ingredientMap: Map<string, Ingredient>;
@@ -45,6 +47,7 @@ interface Props {
 export function MealDialog({
   weekStartDate,
   date,
+  today,
   mealIndex,
   entries,
   ingredientMap,
@@ -95,6 +98,13 @@ export function MealDialog({
 
   const notesOf = (recipe: Recipe) =>
     getRecipeNotes(recipe, ingredientMap, effectiveDates, ageMonths, date);
+
+  // 終わった日の献立は記録なので、残り数とは比べない
+  const stocks =
+    date >= today
+      ? getWeekStocks(data.recipes, data.weekPlans, weekStartDate, today)
+      : new Map<string, never>();
+  const servings = getWeekServings(data.weekPlans, weekStartDate, today);
 
   const getIngredientNotes = (ingredient: Ingredient): ChoiceNote[] => {
     const notes: ChoiceNote[] = [];
@@ -191,7 +201,13 @@ export function MealDialog({
                 key={recipe.id}
                 label={recipe.name}
                 selected={current.length > 0}
-                notes={notes}
+                notes={[
+                  ...getStockNotes(
+                    stocks.get(recipe.id),
+                    current.length > 0 ? servings.get(recipe.id) : 0,
+                  ),
+                  ...notes,
+                ]}
                 disabled={disabled && current.length === 0}
                 onToggle={() =>
                   toggle(recipe.id, current, () => createRecipeEntries(recipe, ingredientMap))

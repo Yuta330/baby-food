@@ -47,6 +47,7 @@ export interface Recipe {
   name: string;
   role?: RecipeRole; // 未設定なら料理名から推定する(getRecipeRole)
   items: RecipeItem[];
+  stock?: { count: number; date: string }; // date(その日の献立を食べる前)にあった食数。今の残りは献立から計算する
 }
 
 export interface Meal {

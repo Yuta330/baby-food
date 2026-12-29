@@ -78,7 +78,7 @@ export function RecipeMasterPage({ query, onQueryClear, adding, onAddClose }: Pr
           ingredients={data.ingredients}
           initial={editing}
           onSave={(name, items, role) => {
-            updateRecipe({ id: editing.id, name, items, role });
+            updateRecipe({ ...editing, name, items, role });
             toast(`${name}を保存しました`);
             showSaved(role);
             setEditing(null);

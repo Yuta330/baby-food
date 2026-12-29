@@ -1,6 +1,14 @@
 import type { Ingredient, Recipe } from '../../types';
 import { getRecipeCautions } from '../../utils/recipeInsight';
+import { getShortage, type WeekStock } from '../../utils/stock';
 import type { ChoiceNote } from '../common/ChoiceChip';
+
+/** 料理の残り数。servings(その週の献立に入れた食数)に足りなければ、その分を知らせる */
+export function getStockNotes(stock: WeekStock | undefined, servings = 0): ChoiceNote[] {
+  const shortage = getShortage(stock, servings);
+  if (shortage > 0) return [{ text: `残りが${shortage}食分足りません`, tone: 'danger' }];
+  return stock && stock.left > 0 ? [{ text: `残り${stock.left}食`, tone: 'info' }] : [];
+}
 
 /** 料理の選択肢に添える注意書きと、dateの献立に入れられないかどうか */
 export function getRecipeNotes(
