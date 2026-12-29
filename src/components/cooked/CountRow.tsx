@@ -1,5 +1,5 @@
 import { Icon } from '../common/Icon';
-import styles from './CookedDialog.module.css';
+import styles from './Cooked.module.css';
 import ui from '../common/ui.module.css';
 
 const MAX_COUNT = 99;
@@ -23,7 +23,7 @@ export function CountRow({ name, detail, count, onChange, clearable }: Props) {
       {clearable && (
         <button
           type="button"
-          className={`${ui.button} ${ui.ghost}`}
+          className={`${ui.button} ${ui.ghost} ${styles.clear}`}
           aria-label={`${name}を0にする`}
           disabled={count === 0}
           onClick={() => onChange(0)}

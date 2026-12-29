@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { useAppData } from '../../context/AppDataContext';
-import { getCookedStatus } from '../../utils/cooked';
-import { addDays, getDayLabel, getWeekDates, isDateInWeek, isToday } from '../../utils/date';
+import { getDayLabel, getWeekDates, isDateInWeek, isToday } from '../../utils/date';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
 import { summarizeWeek } from '../../utils/summary';
-import { CookedBar } from '../cooked/CookedBar';
-import { CookedDialog } from '../cooked/CookedDialog';
 import { BackupReminder } from './BackupReminder';
 import { DayCard } from './DayCard';
 import { FirstTimeNote } from './FirstTimeNote';
@@ -18,13 +15,19 @@ interface Props {
   onWeekChange: (weekStartDate: string) => void;
   today: string;
   todayWeekStart: string;
+  startArranging?: boolean; // 1週間の献立を組む画面を開いた状態で始める
 }
 
-export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekStart }: Props) {
+export function WeekPlannerPage({
+  weekStartDate,
+  onWeekChange,
+  today,
+  todayWeekStart,
+  startArranging = false,
+}: Props) {
   const { data, getWeekPlan } = useAppData();
   const [pickedDate, setPickedDate] = useState(today);
-  const [arranging, setArranging] = useState(false);
-  const [cookedOpen, setCookedOpen] = useState(false);
+  const [arranging, setArranging] = useState(startArranging);
   const weekPlan = getWeekPlan(weekStartDate);
   const dates = getWeekDates(weekStartDate);
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
@@ -40,10 +43,6 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
     .filter((row) => row.isFirstThisWeek)
     .map((row) => row.name);
 
-  // 作った料理を割り当てる週。終わった週や、日曜に今週を見ているときは次に来る週にする
-  const assignWeek =
-    addDays(weekStartDate, 6) > today ? weekStartDate : addDays(todayWeekStart, addDays(todayWeekStart, 6) > today ? 0 : 7);
-
   // スマホ幅で表示する日。別の週に移ったら、今日(なければ月曜日)を選ぶ
   const selectedDate =
     [pickedDate, today].find((d) => isDateInWeek(d, weekStartDate)) ?? weekStartDate;
@@ -56,11 +55,6 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
         todayWeekStart={todayWeekStart}
         onArrange={() => setArranging(true)}
         hasMenu={hasMenu}
-      />
-      <CookedBar
-        recipes={data.recipes}
-        status={getCookedStatus(data.cookedDishes, data.weekPlans, today)}
-        onOpen={() => setCookedOpen(true)}
       />
       <BackupReminder today={today} />
       <FirstTimeNote names={firstNames} />
@@ -96,19 +90,6 @@ export function WeekPlannerPage({ weekStartDate, onWeekChange, today, todayWeekS
           />
         ))}
       </div>
-      {cookedOpen && (
-        <CookedDialog
-          today={today}
-          assignWeek={assignWeek}
-          effectiveDates={effectiveDates}
-          onAssign={() => {
-            setCookedOpen(false);
-            onWeekChange(assignWeek);
-            setArranging(true);
-          }}
-          onClose={() => setCookedOpen(false)}
-        />
-      )}
       {arranging && (
         <WeekMenuDialog
           weekStartDate={weekStartDate}

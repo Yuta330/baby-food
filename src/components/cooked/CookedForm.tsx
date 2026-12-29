@@ -15,7 +15,7 @@ import { useToast } from '../common/Toast';
 import { getRecipeNotes } from '../planner/recipeNotes';
 import { RecipeForm } from '../recipes/RecipeForm';
 import { CountRow } from './CountRow';
-import styles from './CookedDialog.module.css';
+import styles from './Cooked.module.css';
 import ui from '../common/ui.module.css';
 
 const RECENT_DAYS = 28;
@@ -30,13 +30,11 @@ interface Props {
   today: string;
   status: Map<string, CookedStatus>;
   effectiveDates: Map<string, string>;
-  onBack?: () => void;
-  onSaved: () => void;
   onClose: () => void;
 }
 
 /** 作った料理と食数の登録 */
-export function CookedForm({ today, status, effectiveDates, onBack, onSaved, onClose }: Props) {
+export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
   const { data, addRecipe, addCookedDishes } = useAppData();
   const toast = useToast();
   const [counts, setCounts] = useState<ReadonlyMap<string, number>>(new Map());
@@ -94,7 +92,6 @@ export function CookedForm({ today, status, effectiveDates, onBack, onSaved, onC
 
   return (
     <Dialog
-      key="form"
       title="作った料理を登録"
       description={`料理を選んで食数を入れます。これから1週間の食事は${weekMeals}食です。`}
       keepOnBackdrop
@@ -161,11 +158,9 @@ export function CookedForm({ today, status, effectiveDates, onBack, onSaved, onC
         })}
       </div>
       <DialogFooter>
-        {onBack && (
-          <button type="button" className={`${ui.button} ${styles.back}`} onClick={onBack}>
-            戻る
-          </button>
-        )}
+        <button type="button" className={ui.button} onClick={onClose}>
+          キャンセル
+        </button>
         <button
           type="button"
           className={ui.primary}
@@ -175,7 +170,7 @@ export function CookedForm({ today, status, effectiveDates, onBack, onSaved, onC
               added.map(([recipeId, count]) => ({ id: createId(), recipeId, count, date: today })),
             );
             toast('作った料理を登録しました');
-            onSaved();
+            onClose();
           }}
         >
           登録

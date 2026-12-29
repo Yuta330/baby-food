@@ -1,6 +1,14 @@
-.list {
-  max-height: min(50dvh, 440px);
-  overflow-y: auto;
+.page {
+  composes: page from '../common/ui.module.css';
+}
+
+.page > * {
+  width: 100%;
+  max-width: 720px;
+}
+
+.card {
+  padding: 4px 16px;
 }
 
 .row {
@@ -25,6 +33,11 @@
   font-weight: 400;
 }
 
+/* 読み込み順によらずui.module.cssのボタンより優先させる */
+.clear.clear {
+  padding: 0 6px;
+}
+
 .stepper {
   flex: none;
   display: flex;
@@ -40,7 +53,7 @@
 }
 
 .hint {
-  margin-top: 12px;
+  padding: 8px 0;
   color: var(--text-muted);
   font-size: 13px;
 }
@@ -85,34 +98,10 @@
   font-weight: 500;
 }
 
-.back {
-  margin-right: auto;
-}
-
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  text-align: left;
-}
-
-.barTitle {
-  flex: none;
-  font-weight: 600;
-}
-
-.barText {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@media (max-width: 767px) {
+  /* 読み込み順によらずui.module.cssの.pageより優先させる */
+  .page.page {
+    gap: 10px;
+    padding-top: 10px;
+  }
 }
