@@ -25,10 +25,11 @@ export interface Ingredient {
 
 export interface PlanEntry {
   id: string;
-  ingredientId: string;
+  ingredientId: string; // この回だけのメニューの、名前と区分を持つエントリでは空文字
   grams?: number; // 量を残したいときだけ入力する(未設定可)
   recipeId?: string; // 由来した料理マスタのid(マスタ削除後も保持。表示解決用)
   recipeName?: string; // 料理マスタの削除時に残す料理名(マスタに料理がある間は未設定)
+  recipeRole?: RecipeRole; // この回だけのメニュー(recipeIdなし)の区分
   recipeGroupId?: string; // 同じ「料理として追加」操作でまとめて追加されたエントリを束ねるid
   cookedId?: string; // 作った料理(CookedDish)から割り当てたときのid
 }

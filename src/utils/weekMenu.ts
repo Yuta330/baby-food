@@ -10,7 +10,12 @@ import type {
 import { MEAL_ROLES } from '../types';
 import { getWeekDates } from './date';
 import { createId } from './id';
-import { createRecipeEntries, splitMealEntries } from './mealEntries';
+import {
+  createRecipeEntries,
+  resolveRecipeName,
+  splitMealEntries,
+  type RecipeGroup,
+} from './mealEntries';
 import { getDefaultMealCount } from './mealSchedule';
 import { normalizeText } from './recipeInsight';
 
@@ -23,6 +28,19 @@ const ROLE_PATTERNS: [RecipeRole, RegExp][] = [
 /** 料理の区分。未設定なら料理名から推定し、わからなければundefined */
 export function getRecipeRole(recipe: Pick<Recipe, 'name' | 'role'>): RecipeRole | undefined {
   return recipe.role ?? ROLE_PATTERNS.find(([, pattern]) => pattern.test(recipe.name))?.[0];
+}
+
+/** 献立に入れた料理の区分。マスタにない料理は、献立に残した区分か名前から決める */
+export function getGroupRole(
+  group: RecipeGroup,
+  recipeMap: Map<string, Recipe>,
+): RecipeRole | undefined {
+  return getRecipeRole(
+    recipeMap.get(group.recipeId ?? '') ?? {
+      name: resolveRecipeName(group, recipeMap),
+      role: group.entries.find((e) => e.recipeRole)?.recipeRole,
+    },
+  );
 }
 
 const FRUIT_PATTERN =
@@ -77,7 +95,7 @@ export function getWeekSlots(
 
 /**
  * 献立に置く1品を表すキー。'recipe:料理id' | 'food:食材id'(単品) |
- * 'group:recipeGroupId'(マスタから削除された料理)
+ * 'group:recipeGroupId'(この回だけのメニューか、マスタから削除された料理)
  */
 export type DishKey = string;
 /** 食事(MealSlot.id)ごとの料理の並び。保存するまでの下書き */
@@ -102,16 +120,21 @@ function groupByDish(
   return dishes;
 }
 
-/** 献立に置いた1品の区分。単品の食材も、果物・ヨーグルトや主食とわかるものは区分に数える */
+/** 献立に置いた1品の区分。entriesは'group:'の料理を探す範囲。単品の食材も、果物・ヨーグルトや主食とわかるものは区分に数える */
 export function getDishRole(
   key: DishKey,
   recipeMap: Map<string, Recipe>,
   ingredientMap: Map<string, Ingredient>,
+  entries: PlanEntry[],
 ): RecipeRole | undefined {
   const id = key.slice(key.indexOf(':') + 1);
   if (key.startsWith('recipe:')) {
     const recipe = recipeMap.get(id);
     return recipe && getRecipeRole(recipe);
+  }
+  if (key.startsWith('group:')) {
+    const [group] = splitMealEntries(entries.filter((e) => e.recipeGroupId === id)).groups;
+    return group && getGroupRole(group, recipeMap);
   }
   const food = key.startsWith('food:') ? ingredientMap.get(id) : undefined;
   if (!food) return undefined;

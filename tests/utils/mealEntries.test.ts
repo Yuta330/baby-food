@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Ingredient, PlanEntry, Recipe } from '../../src/types';
 import {
   copyMealEntries,
+  createOneTimeEntries,
   getEntryCategory,
   getMealEntries,
+  getPresentCategories,
   resolveRecipeName,
   sortByCategory,
   splitMealEntries,
@@ -121,5 +123,23 @@ describe('copyMealEntries', () => {
     const withHoney = [entry('1', 'kome'), entry('2', 'honey')];
     expect(copyMealEntries(withHoney, [], map, 11).map((e) => e.ingredientId)).toEqual(['kome']);
     expect(copyMealEntries(withHoney, [], map, 12)).toHaveLength(2);
+  });
+});
+
+describe('createOneTimeEntries', () => {
+  it('食材がなくても名前が残り、食材としては数えない', () => {
+    const entries = createOneTimeEntries('市販のおかゆ', 'ご飯', []);
+    const [group] = splitMealEntries(entries).groups;
+    expect(resolveRecipeName(group, new Map())).toBe('市販のおかゆ');
+    expect(sortByCategory(entries, ingredientMap)).toEqual([]);
+    expect(getPresentCategories(entries, ingredientMap).size).toBe(0);
+  });
+
+  it('ほかの食事へ複製でき、同じ名前のメニューがあれば足さない', () => {
+    const entries = createOneTimeEntries('市販のおかゆ', 'ご飯', []);
+    const copied = copyMealEntries(entries, [], ingredientMap, null);
+    expect(copied).toMatchObject([{ recipeName: '市販のおかゆ', recipeRole: 'ご飯' }]);
+    expect(copied[0].recipeGroupId).not.toBe(entries[0].recipeGroupId);
+    expect(copyMealEntries(entries, copied, ingredientMap, null)).toEqual([]);
   });
 });
