@@ -45,18 +45,13 @@ export function getGroupRole(
 
 const ROLE_ORDER: RecipeRole[] = [...MEAL_ROLES, OTHER_ROLE];
 
-/** 料理を並べる順。作った料理を先に、その中とそれ以外はご飯・メイン・スープ…の順にする */
-export function getDishOrder(isCooked: boolean, role: RecipeRole | undefined): number {
-  return (isCooked ? 0 : ROLE_ORDER.length) + ROLE_ORDER.indexOf(role ?? OTHER_ROLE);
-}
+/** 料理の区分を並べる順。ご飯・メイン・スープ…の順で、区分のわからない料理は「その他」と同じにする */
+export const getRoleOrder = (role: RecipeRole | undefined): number =>
+  ROLE_ORDER.indexOf(role ?? OTHER_ROLE);
 
-/** 1食の料理を、getDishOrderの順に並べる */
+/** 1食の料理を区分の順に並べる。見比べやすいよう、作った料理かどうかでは変えない */
 export function sortGroups(groups: RecipeGroup[], recipeMap: Map<string, Recipe>): RecipeGroup[] {
-  const order = (group: RecipeGroup) =>
-    getDishOrder(
-      group.entries.some((e) => e.cookedId),
-      getGroupRole(group, recipeMap),
-    );
+  const order = (group: RecipeGroup) => getRoleOrder(getGroupRole(group, recipeMap));
   return [...groups].sort((a, b) => order(a) - order(b));
 }
 

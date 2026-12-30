@@ -19,12 +19,12 @@ import {
   arrangeWeekMenu,
   cycleDish,
   getDishKeys,
-  getDishOrder,
   getDishRole,
   getFruitYogurtSuggestions,
   getMenuChanges,
   getMissingRoles,
   getRecipeRole,
+  getRoleOrder,
   getWeekSlots,
   recipeKey,
   type DishKey,
@@ -154,7 +154,6 @@ export function WeekMenuDialog({
       return [[recipeKey(recipe.id), status.left + assigned.length]];
     }),
   );
-  const dishOrder = (key: DishKey) => getDishOrder(cookedLimits.has(key), getRole(key));
   /** 下書きどおりに割り当てたとき、あと何食残るか。負なら作った数を超えている */
   const getCookedLeft = (key: DishKey, draft: WeekMenu) => {
     const limit = cookedLimits.get(key);
@@ -230,7 +229,7 @@ export function WeekMenuDialog({
     setCandidates(
       [...new Set([...picked, ...[...next.values()].flat()])]
         .filter(canPlace)
-        .sort((a, b) => dishOrder(a) - dishOrder(b)),
+        .sort((a, b) => Number(cookedLimits.has(b)) - Number(cookedLimits.has(a))),
     );
     setTab(MEAL_ROLES[0]);
   };
@@ -308,7 +307,7 @@ export function WeekMenuDialog({
                 .filter((s) => s.date === date)
                 .map((slot) => {
                   const keys = [...(menu.get(slot.id) ?? [])].sort(
-                    (a, b) => dishOrder(a) - dishOrder(b),
+                    (a, b) => getRoleOrder(getRole(a)) - getRoleOrder(getRole(b)),
                   );
                   const missing = date >= today ? missingOf(slot) : [];
                   const status =

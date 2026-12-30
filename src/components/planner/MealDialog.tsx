@@ -19,7 +19,7 @@ import {
   normalizeText,
   searchRecipes,
 } from '../../utils/recipeInsight';
-import { getDishOrder, getRecipeRole, sortGroups } from '../../utils/weekMenu';
+import { getRecipeRole, getRoleOrder, sortGroups } from '../../utils/weekMenu';
 import { CategoryPip } from '../common/CategoryMark';
 import { ChoiceChip, ChoiceChips, IngredientChips, type ChoiceNote } from '../common/ChoiceChip';
 import { SearchInput } from '../common/SearchInput';
@@ -134,7 +134,7 @@ export function MealDialog({
     groups.some((g) => g.recipeId === id && g.entries.some((e) => e.cookedId)) ||
     removed.get(id)?.some((e) => e.cookedId) === true;
   const byRole = (a: Recipe, b: Recipe) =>
-    getDishOrder(false, getRecipeRole(a)) - getDishOrder(false, getRecipeRole(b));
+    getRoleOrder(getRecipeRole(a)) - getRoleOrder(getRecipeRole(b));
   const cookedRecipes = recipes.filter((r) => isCooked(r.id)).sort(byRole);
   const otherRecipes = recipes.filter((r) => !isCooked(r.id));
   // よく使う料理だけに絞ってから、種類の順に並べる

@@ -3,7 +3,7 @@ import { useAppData } from '../../context/AppDataContext';
 import { getCookedStatus, isInStock } from '../../utils/cooked';
 import { addDays, formatMonthDay, formatWeekRange } from '../../utils/date';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
-import { getDishOrder, getRecipeRole } from '../../utils/weekMenu';
+import { getRecipeRole, getRoleOrder } from '../../utils/weekMenu';
 import { CookedForm } from './CookedForm';
 import { CountRow } from './CountRow';
 import styles from './Cooked.module.css';
@@ -26,7 +26,7 @@ export function CookedPage({ weekStartDate, today, todayWeekStart, onAssign }: P
   const [touchedIds, setTouchedIds] = useState<ReadonlySet<string>>(new Set());
   const rows = data.recipes
     .filter((r) => isInStock(status.get(r.id)) || touchedIds.has(r.id))
-    .sort((a, b) => getDishOrder(true, getRecipeRole(a)) - getDishOrder(true, getRecipeRole(b)));
+    .sort((a, b) => getRoleOrder(getRecipeRole(a)) - getRoleOrder(getRecipeRole(b)));
 
   // 終わった週や、日曜に今週を表示しているときは、次に来る週へ割り当てる
   const assignWeek =
