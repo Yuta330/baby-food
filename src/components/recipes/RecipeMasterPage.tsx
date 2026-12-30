@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MEAL_ROLES, OTHER_ROLE, type Recipe, type RecipeItem } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { toDateKey } from '../../utils/date';
+import { getCookedStatus, isInStock } from '../../utils/cooked';
 import { createId } from '../../utils/id';
 import { getRecipeUsageMap, searchRecipes } from '../../utils/recipeInsight';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -31,12 +32,17 @@ export function RecipeMasterPage({ query, onQueryClear, adding, onAddClose }: Pr
   const toast = useToast();
   const filterRole = filter === ALL ? undefined : filter;
 
-  // 利用回数を渡さず、マスタの並び順のままにする
+  const today = toDateKey(new Date());
+  const cookedStatus = getCookedStatus(data.cookedDishes, data.weekPlans, today);
+  // 利用回数を渡さず、作った料理を先にするほかはマスタの並び順のままにする
   const found = searchRecipes(
     data.recipes,
     query,
     new Map(data.ingredients.map((i) => [i.id, i])),
     new Map(),
+  ).sort(
+    (a, b) =>
+      Number(isInStock(cookedStatus.get(b.id))) - Number(isInStock(cookedStatus.get(a.id))),
   );
 
   // 保存した料理が絞り込みから外れて見えなくなるときは、絞り込みを解く
@@ -92,7 +98,7 @@ export function RecipeMasterPage({ query, onQueryClear, adding, onAddClose }: Pr
         recipes={found}
         query={query.trim()}
         ingredients={data.ingredients}
-        usage={getRecipeUsageMap(data.weekPlans, toDateKey(new Date()))}
+        usage={getRecipeUsageMap(data.weekPlans, today)}
         role={filterRole}
         onEdit={setEditing}
       />

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Recipe, RecipeRole } from '../../types';
 import { MEAL_ROLES, OTHER_ROLE } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
-import type { CookedStatus } from '../../utils/cooked';
+import { isInStock, type CookedStatus } from '../../utils/cooked';
 import { addDays, getAgeInMonths } from '../../utils/date';
 import { createId } from '../../utils/id';
 import { getDefaultMealCount } from '../../utils/mealSchedule';
@@ -55,7 +55,7 @@ export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
     '',
     ingredientMap,
     getRecipeUsageMap(data.weekPlans, today, addDays(today, -RECENT_DAYS)),
-  );
+  ).sort((a, b) => Number(isInStock(status.get(b.id))) - Number(isInStock(status.get(a.id))));
   const weekMeals = Array.from({ length: 7 }, (_, i) =>
     getDefaultMealCount(addDays(today, i + 1), data.settings.mealCountSchedule),
   ).reduce((sum, n) => sum + n, 0);

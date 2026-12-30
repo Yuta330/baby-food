@@ -67,9 +67,10 @@ export interface DishSummaryRow {
   name: string;
   role: RecipeRole;
   count: number; // 入っている食事の数 = 作る食数
+  isCooked: boolean; // 作った料理を割り当ててあるか
 }
 
-/** その週に作る料理と食数を、ご飯・メイン・スープ…の順、同じ種類では食数の多い順にまとめる */
+/** その週に作る料理と食数を、ご飯・メイン・スープ…の順、同じ種類では作った料理を先に、食数の多い順にまとめる */
 export function summarizeWeekDishes(
   weekPlan: WeekPlan | undefined,
   recipes: Recipe[],
@@ -83,8 +84,9 @@ export function summarizeWeekDishes(
         const name = resolveRecipeName(group, recipeMap);
         const key = group.recipeId;
         const role = getGroupRole(group, recipeMap) ?? OTHER_ROLE;
-        const row = rows.get(key) ?? { key, name, role, count: 0 };
+        const row = rows.get(key) ?? { key, name, role, count: 0, isCooked: false };
         row.count += 1;
+        row.isCooked ||= group.entries.some((e) => e.cookedId);
         rows.set(key, row);
       }
     }
@@ -93,6 +95,7 @@ export function summarizeWeekDishes(
   return [...rows.values()].sort(
     (a, b) =>
       roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role) ||
+      Number(b.isCooked) - Number(a.isCooked) ||
       b.count - a.count ||
       a.name.localeCompare(b.name, 'ja'),
   );

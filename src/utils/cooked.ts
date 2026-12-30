@@ -49,6 +49,10 @@ export function getCookedStatus(
   return result;
 }
 
+/** 作った料理が手元に残っているか(献立に入れた分も含む) */
+export const isInStock = (status: CookedStatus | undefined): boolean =>
+  status !== undefined && status.left + status.planned > 0;
+
 /**
  * 食事に加える料理を、作った料理の古いものから割り当てる。残っていなければ割り当てずに加える。
  * 複製や取り消しで前の割り当てが付いていても、ここで付け直す。
