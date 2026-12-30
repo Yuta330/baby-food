@@ -12,7 +12,7 @@ import {
 } from '../../utils/mealEntries';
 import { formatDayMenu } from '../../utils/menuText';
 import { getDefaultMealCount } from '../../utils/mealSchedule';
-import { getDishKeys, getDishRole, getMissingRoles } from '../../utils/weekMenu';
+import { getDishKeys, getDishRole, getMissingRoles, sortGroups } from '../../utils/weekMenu';
 import { CategoryDot, CategoryPip } from '../common/CategoryMark';
 import { Icon } from '../common/Icon';
 import { useShareText } from '../common/useShareText';
@@ -174,7 +174,7 @@ export function DayCard({
               ))}
             </div>
 
-            <ul>{groups.map((group) => renderGroup(group, mealIndex))}</ul>
+            <ul>{sortGroups(groups, recipeMap).map((group) => renderGroup(group, mealIndex))}</ul>
             <ul>{sortByCategory(singles, ingredientMap).map((e) => renderEntry(e, mealIndex))}</ul>
 
             {missing.length > 0 && (

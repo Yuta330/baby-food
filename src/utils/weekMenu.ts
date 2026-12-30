@@ -7,7 +7,7 @@ import type {
   RecipeRole,
   WeekPlan,
 } from '../types';
-import { MEAL_ROLES } from '../types';
+import { MEAL_ROLES, OTHER_ROLE } from '../types';
 import { getWeekDates } from './date';
 import { createId } from './id';
 import {
@@ -41,6 +41,18 @@ export function getGroupRole(
       role: group.entries.find((e) => e.recipeRole)?.recipeRole,
     },
   );
+}
+
+const ROLE_ORDER: RecipeRole[] = [...MEAL_ROLES, OTHER_ROLE];
+
+/** 料理の区分を並べる順。ご飯・メイン・スープ…の順で、区分のわからない料理は「その他」と同じにする */
+export const getRoleOrder = (role: RecipeRole | undefined): number =>
+  ROLE_ORDER.indexOf(role ?? OTHER_ROLE);
+
+/** 1食の料理を区分の順に並べる。見比べやすいよう、作った料理かどうかでは変えない */
+export function sortGroups(groups: RecipeGroup[], recipeMap: Map<string, Recipe>): RecipeGroup[] {
+  const order = (group: RecipeGroup) => getRoleOrder(getGroupRole(group, recipeMap));
+  return [...groups].sort((a, b) => order(a) - order(b));
 }
 
 const FRUIT_PATTERN =

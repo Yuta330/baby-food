@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Ingredient, PlanEntry, Recipe } from '../../types';
-import { FOOD_CATEGORIES, MEAL_LABELS, MEAL_ROLES } from '../../types';
+import { FOOD_CATEGORIES, MEAL_LABELS } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { getCookedStatus } from '../../utils/cooked';
 import { addDays, formatMonthDay, getAgeInMonths, getDayLabel } from '../../utils/date';
@@ -19,7 +19,7 @@ import {
   normalizeText,
   searchRecipes,
 } from '../../utils/recipeInsight';
-import { getRecipeRole } from '../../utils/weekMenu';
+import { getRecipeRole, getRoleOrder, sortGroups } from '../../utils/weekMenu';
 import { CategoryPip } from '../common/CategoryMark';
 import { ChoiceChip, ChoiceChips, IngredientChips, type ChoiceNote } from '../common/ChoiceChip';
 import { SearchInput } from '../common/SearchInput';
@@ -89,7 +89,7 @@ export function MealDialog({
       return {
         label,
         names: [
-          ...contents.groups.map((g) => resolveRecipeName(g, recipeMap)),
+          ...sortGroups(contents.groups, recipeMap).map((g) => resolveRecipeName(g, recipeMap)),
           ...contents.singles.map(
             (e) => ingredientMap.get(e.ingredientId)?.name ?? '(削除された食材)',
           ),
@@ -133,20 +133,18 @@ export function MealDialog({
     (cookedStatus.get(id)?.left ?? 0) > 0 ||
     groups.some((g) => g.recipeId === id && g.entries.some((e) => e.cookedId)) ||
     removed.get(id)?.some((e) => e.cookedId) === true;
-  const roleOrder = (recipe: Recipe) => {
-    const index = MEAL_ROLES.findIndex((role) => role === getRecipeRole(recipe));
-    return index === -1 ? MEAL_ROLES.length : index;
-  };
-  const cookedRecipes = recipes
-    .filter((r) => isCooked(r.id))
-    .sort((a, b) => roleOrder(a) - roleOrder(b));
+  const byRole = (a: Recipe, b: Recipe) =>
+    getRoleOrder(getRecipeRole(a)) - getRoleOrder(getRecipeRole(b));
+  const cookedRecipes = recipes.filter((r) => isCooked(r.id)).sort(byRole);
   const otherRecipes = recipes.filter((r) => !isCooked(r.id));
-  const visibleRecipes =
+  // よく使う料理だけに絞ってから、種類の順に並べる
+  const visibleRecipes = (
     keyword || showAll
       ? otherRecipes
       : otherRecipes.filter(
           (r, i) => i < RECIPE_LIMIT || selectedRecipeIds.has(r.id) || removed.has(r.id),
-        );
+        )
+  ).sort(byRole);
   const ingredients = data.ingredients.filter((i) => normalizeText(i.name).includes(keyword));
 
   const renderRecipe = (recipe: Recipe) => {
@@ -256,6 +254,12 @@ export function MealDialog({
       />
 
       <div className={styles.choices}>
+        {cookedRecipes.length > 0 && (
+          <div className={styles.cooked}>
+            <h3 className={styles.heading}>作った料理</h3>
+            <ChoiceChips>{cookedRecipes.map(renderRecipe)}</ChoiceChips>
+          </div>
+        )}
         {oneTimeGroups.length > 0 && (
           <div className={styles.cooked}>
             <h3 className={styles.heading}>この回だけのメニュー</h3>
@@ -272,12 +276,6 @@ export function MealDialog({
                 );
               })}
             </ChoiceChips>
-          </div>
-        )}
-        {cookedRecipes.length > 0 && (
-          <div className={styles.cooked}>
-            <h3 className={styles.heading}>作った料理</h3>
-            <ChoiceChips>{cookedRecipes.map(renderRecipe)}</ChoiceChips>
           </div>
         )}
         <h3 className={styles.heading}>{cookedRecipes.length > 0 ? 'そのほかの料理' : '料理'}</h3>

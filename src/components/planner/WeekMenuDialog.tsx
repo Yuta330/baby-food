@@ -2,7 +2,7 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { Ingredient, MealRole, Recipe, RecipeRole } from '../../types';
 import { MAX_MEALS_PER_DAY, MEAL_LABELS, MEAL_ROLES, OTHER_ROLE } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
-import { getCookedStatus } from '../../utils/cooked';
+import { getCookedStatus, isInStock } from '../../utils/cooked';
 import {
   addDays,
   formatMonthDay,
@@ -24,6 +24,7 @@ import {
   getMenuChanges,
   getMissingRoles,
   getRecipeRole,
+  getRoleOrder,
   getWeekSlots,
   recipeKey,
   type DishKey,
@@ -109,7 +110,7 @@ export function WeekMenuDialog({
   const leftOf = (recipe: Recipe) => cookedStatus.get(recipe.id)?.left ?? 0;
   // 作った料理を先に並べる
   const recipes = searchRecipes(data.recipes, '', ingredientMap, usage).sort(
-    (a, b) => Number(leftOf(b) > 0) - Number(leftOf(a) > 0),
+    (a, b) => Number(isInStock(cookedStatus.get(b.id))) - Number(isInStock(cookedStatus.get(a.id))),
   );
   const unsorted = recipes.filter((r) => !getRecipeRole(r));
 
@@ -146,7 +147,7 @@ export function WeekMenuDialog({
   const cookedLimits = new Map<DishKey, number>(
     data.recipes.flatMap((recipe) => {
       const status = cookedStatus.get(recipe.id);
-      if (!status || (status.left === 0 && status.planned === 0)) return [];
+      if (!status || !isInStock(status)) return [];
       const assigned = slots.filter((s) =>
         getEntries(s).some((e) => e.recipeId === recipe.id && e.cookedId),
       );
@@ -225,7 +226,11 @@ export function WeekMenuDialog({
     );
     const next = auto ? new Map([...current, ...arranged]) : current;
     setMenu(next);
-    setCandidates([...new Set([...picked, ...[...next.values()].flat()])].filter(canPlace));
+    setCandidates(
+      [...new Set([...picked, ...[...next.values()].flat()])]
+        .filter(canPlace)
+        .sort((a, b) => Number(cookedLimits.has(b)) - Number(cookedLimits.has(a))),
+    );
     setTab(MEAL_ROLES[0]);
   };
 
@@ -302,7 +307,7 @@ export function WeekMenuDialog({
                 .filter((s) => s.date === date)
                 .map((slot) => {
                   const keys = [...(menu.get(slot.id) ?? [])].sort(
-                    (a, b) => roleOrder(getRole(a)) - roleOrder(getRole(b)),
+                    (a, b) => getRoleOrder(getRole(a)) - getRoleOrder(getRole(b)),
                   );
                   const missing = date >= today ? missingOf(slot) : [];
                   const status =
@@ -573,9 +578,4 @@ export function WeekMenuDialog({
       </DialogFooter>
     </Dialog>
   );
-}
-
-function roleOrder(role: ReturnType<typeof getRecipeRole>): number {
-  const index = MEAL_ROLES.findIndex((r) => r === role);
-  return index === -1 ? MEAL_ROLES.length : index;
 }

@@ -30,6 +30,12 @@ describe('formatDayMenu', () => {
     ).toBe('12月28日(月)の離乳食\n1食目: 軟飯、トマトスープ、トマト');
   });
 
+  it('作った料理が混ざっていても、区分の順は変えない', () => {
+    expect(
+      format([{ ...entry('1', 'tomato', 'soup'), cookedId: 'c' }, entry('2', 'rice', 'gohan')]),
+    ).toContain('1食目: 軟飯、トマトスープ');
+  });
+
   it('献立の入っていない食事は省く', () => {
     expect(format([], [entry('1', 'rice', 'gohan')])).toBe('12月28日(月)の離乳食\n2食目: 軟飯');
   });
