@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { appDataReducer } from '../../src/context/AppDataContext';
 import type { Ingredient, MealRole, PlanEntry, Recipe } from '../../src/types';
+import { createOneTimeEntries } from '../../src/utils/mealEntries';
 import {
   arrangeWeekMenu,
   cycleDish,
+  getDishKeys,
   getDishRole,
   getFruitYogurtSuggestions,
   getMenuChanges,
@@ -178,10 +180,39 @@ describe('区分の過不足', () => {
       ['x', { id: 'x', name: 'ハンバーグ', items: [] }],
     ]);
     const missing = (...keys: string[]) =>
-      getMissingRoles(keys, (key) => getDishRole(key, recipes, foodMap));
+      getMissingRoles(keys, (key) => getDishRole(key, recipes, foodMap, []));
     expect(missing('recipe:r', 'food:apple')).toEqual(['メイン', 'スープ']);
     expect(missing('recipe:r', 'food:thigh')).toEqual(['メイン', 'スープ', '果物・ヨーグルト']);
     expect(missing('recipe:r', 'recipe:x')).toEqual([]);
     expect(missing()).toHaveLength(4);
+  });
+});
+
+describe('この回だけのメニュー', () => {
+  const entries = createOneTimeEntries('市販の煮物', 'メイン', ['tofu']);
+  const [key] = getDishKeys(entries, new Map());
+
+  it('マスタになくても、選んだ区分の1品として数える', () => {
+    expect(getDishRole(key, new Map(), new Map(), entries)).toBe('メイン');
+  });
+
+  it('その区分には、自動で別の料理を足さない', () => {
+    const slot = slots[0];
+    const menu = arrangeWeekMenu(
+      [slot],
+      new Map([[slot.id, [key]]]),
+      new Map<MealRole, string[]>([['メイン', ['recipe:x']], ['スープ', ['recipe:y']]]),
+      (k) => (k === 'recipe:y' ? 'スープ' : 'メイン'),
+      () => true,
+    );
+    expect(menu.get(slot.id)).toEqual([key, 'recipe:y']);
+  });
+
+  it('下書きに残っていれば、献立から消えも増えもしない', () => {
+    const slot = slots[0];
+    const changes = (keys: string[]) =>
+      getMenuChanges([slot], new Map([[slot.id, keys]]), () => entries, new Map(), new Map());
+    expect(changes([key])).toEqual([]);
+    expect(changes([])[0].removedEntryIds).toEqual(entries.map((e) => e.id));
   });
 });

@@ -2,7 +2,7 @@ import type { DayPlan, Ingredient, Recipe, RecipeRole } from '../types';
 import { MEAL_LABELS, MEAL_ROLES, OTHER_ROLE } from '../types';
 import { formatMonthDay } from './date';
 import { resolveRecipeName, splitMealEntries } from './mealEntries';
-import { getRecipeRole } from './weekMenu';
+import { getGroupRole } from './weekMenu';
 
 const ROLE_ORDER: RecipeRole[] = [...MEAL_ROLES, OTHER_ROLE];
 
@@ -22,7 +22,7 @@ export function formatDayMenu(
     const dishes = groups
       .map((group) => {
         const name = resolveRecipeName(group, recipeMap);
-        const role = getRecipeRole(recipeMap.get(group.recipeId ?? '') ?? { name }) ?? OTHER_ROLE;
+        const role = getGroupRole(group, recipeMap) ?? OTHER_ROLE;
         return { name, order: ROLE_ORDER.indexOf(role) };
       })
       .sort((a, b) => a.order - b.order)

@@ -5,7 +5,7 @@ import { useAppData } from '../../context/AppDataContext';
 import { formatMonthDay, getAgeInMonths, getDayLabel } from '../../utils/date';
 import { createId } from '../../utils/id';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
-import { getEntryCategory, type RecipeGroup } from '../../utils/mealEntries';
+import { getEntryCategory, getPresentCategories, type RecipeGroup } from '../../utils/mealEntries';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { GramsStepper } from '../common/GramsStepper';
 import { Icon } from '../common/Icon';
@@ -52,7 +52,7 @@ export function EntryDialog({
   const [tab, setTab] = useState<FoodCategory>(() => {
     if (initialCategory) return initialCategory;
     // 料理に食材を足すときは、その食事にまだ入っていない食品群から選べるようにする
-    const present = new Set(mealEntries.map((e) => getEntryCategory(e, ingredientMap)));
+    const present = getPresentCategories(mealEntries, ingredientMap);
     return FOOD_CATEGORIES.find((c) => !present.has(c)) ?? '赤';
   });
   const [selectedId, setSelectedId] = useState(initial?.ingredientId ?? '');

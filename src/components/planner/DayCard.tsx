@@ -4,6 +4,7 @@ import { FOOD_CATEGORIES, MAX_MEALS_PER_DAY, MEAL_LABELS } from '../../types';
 import { formatMonthDay, getDayLabel, isDateInWeek, isToday } from '../../utils/date';
 import {
   getEntryCategory,
+  getPresentCategories,
   resolveRecipeName,
   sortByCategory,
   splitMealEntries,
@@ -151,11 +152,11 @@ export function DayCard({
       {MEAL_INDEXES.slice(0, mealCount).map((mealIndex) => {
         const entries = day?.meals[mealIndex]?.entries ?? [];
         const { groups, singles } = splitMealEntries(entries);
-        const categories = new Set(entries.map((e) => getEntryCategory(e, ingredientMap)));
+        const categories = getPresentCategories(entries, ingredientMap);
         const missing =
           entries.length > 0 && date >= today
             ? getMissingRoles(getDishKeys(entries, recipeMap), (key) =>
-                getDishRole(key, recipeMap, ingredientMap),
+                getDishRole(key, recipeMap, ingredientMap, entries),
               )
             : [];
 

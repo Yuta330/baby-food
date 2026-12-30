@@ -1,8 +1,8 @@
 import type { FoodCategory, Ingredient, Recipe, RecipeRole, WeekPlan } from '../types';
 import { FOOD_CATEGORIES, MEAL_ROLES, OTHER_ROLE } from '../types';
 import { isDateInWeek } from './date';
-import { resolveRecipeName, splitMealEntries } from './mealEntries';
-import { getRecipeRole } from './weekMenu';
+import { hasIngredient, resolveRecipeName, splitMealEntries } from './mealEntries';
+import { getGroupRole } from './weekMenu';
 
 const SINGLE_USE = '単品'; // 料理にせず、そのまま入れた食材の使い道
 
@@ -27,7 +27,7 @@ export function summarizeWeek(
   for (const day of weekPlan?.days ?? []) {
     for (const meal of day.meals) {
       // 1食の中で複数の料理に入っていても1回と数える
-      for (const id of new Set(meal.entries.map((e) => e.ingredientId))) {
+      for (const id of new Set(meal.entries.filter(hasIngredient).map((e) => e.ingredientId))) {
         const total = totals.get(id) ?? { count: 0, uses: new Set() };
         total.count += 1;
         totals.set(id, total);
@@ -79,10 +79,10 @@ export function summarizeWeekDishes(
   for (const day of weekPlan?.days ?? []) {
     for (const meal of day.meals) {
       for (const group of splitMealEntries(meal.entries).groups) {
+        if (!group.recipeId) continue; // 市販品など、この回だけのメニューは作らない
         const name = resolveRecipeName(group, recipeMap);
-        const key = group.recipeId ?? name;
-        const recipe = recipeMap.get(group.recipeId ?? '');
-        const role = getRecipeRole(recipe ?? { name }) ?? OTHER_ROLE;
+        const key = group.recipeId;
+        const role = getGroupRole(group, recipeMap) ?? OTHER_ROLE;
         const row = rows.get(key) ?? { key, name, role, count: 0 };
         row.count += 1;
         rows.set(key, row);

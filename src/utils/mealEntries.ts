@@ -1,4 +1,4 @@
-import type { FoodCategory, Ingredient, PlanEntry, Recipe, WeekPlan } from '../types';
+import type { FoodCategory, Ingredient, PlanEntry, Recipe, RecipeRole, WeekPlan } from '../types';
 import { FOOD_CATEGORIES } from '../types';
 import { createId } from './id';
 import { getRecommendationStatus } from './ingredientRecommendation';
@@ -17,6 +17,17 @@ export function getEntryCategory(
   ingredientMap: Map<string, Ingredient>,
 ): FoodCategory {
   return ingredientMap.get(entry.ingredientId)?.category ?? '緑';
+}
+
+/** 食材を表すエントリか。この回だけのメニューの名前を持つエントリは食材ではない */
+export const hasIngredient = (entry: PlanEntry): boolean => entry.ingredientId !== '';
+
+/** 入っている食材の食品群 */
+export function getPresentCategories(
+  entries: PlanEntry[],
+  ingredientMap: Map<string, Ingredient>,
+): Set<FoodCategory> {
+  return new Set(entries.filter(hasIngredient).map((e) => getEntryCategory(e, ingredientMap)));
 }
 
 /** 1食分のエントリを、料理としてまとめて追加したグループと、個別に追加した食材に分ける */
@@ -45,14 +56,14 @@ export function splitMealEntries(entries: PlanEntry[]): {
   return { groups: [...groups.values()], singles };
 }
 
-/** 赤→黄→緑の順に並べる。同じ食品群の中では追加した順を保つ */
+/** 食材を赤→黄→緑の順に並べる。同じ食品群の中では追加した順を保つ */
 export function sortByCategory(
   entries: PlanEntry[],
   ingredientMap: Map<string, Ingredient>,
 ): PlanEntry[] {
   const order = (entry: PlanEntry) =>
     FOOD_CATEGORIES.indexOf(getEntryCategory(entry, ingredientMap));
-  return [...entries].sort((a, b) => order(a) - order(b));
+  return entries.filter(hasIngredient).sort((a, b) => order(a) - order(b));
 }
 
 /** 料理名の解決。マスタの現在の名前 > 削除時に残した名前 > 固定文言 */
@@ -80,6 +91,22 @@ export function createRecipeEntries(
     }));
 }
 
+/**
+ * 料理マスタに登録しない、この回だけのメニューを1皿分のエントリにする。
+ * 食材がわからなくても入れられるよう、名前と区分は食材のない先頭のエントリに持たせる。
+ */
+export function createOneTimeEntries(
+  name: string,
+  role: RecipeRole,
+  ingredientIds: string[],
+): PlanEntry[] {
+  const recipeGroupId = createId();
+  return [
+    { id: createId(), ingredientId: '', recipeName: name, recipeRole: role, recipeGroupId },
+    ...ingredientIds.map((ingredientId) => ({ id: createId(), ingredientId, recipeGroupId })),
+  ];
+}
+
 /** 指定した日・食事の中身。まだ作られていない日は空 */
 export function getMealEntries(
   weekPlans: WeekPlan[],
@@ -104,12 +131,14 @@ export function copyMealEntries(
   ageMonths: number | null,
 ): PlanEntry[] {
   const existing = splitMealEntries(target);
-  const recipeIds = new Set(existing.groups.map((g) => g.recipeId));
+  // この回だけのメニューにはrecipeIdがないので、名前で見分ける
+  const getKey = (g: RecipeGroup) => g.recipeId ?? `name:${resolveRecipeName(g, new Map())}`;
+  const existingKeys = new Set(existing.groups.map(getKey));
   const singleIds = new Set(existing.singles.map((e) => e.ingredientId));
   const { groups, singles } = splitMealEntries(source);
   return [
     ...groups
-      .filter((g) => !g.recipeId || !recipeIds.has(g.recipeId))
+      .filter((g) => !existingKeys.has(getKey(g)))
       .flatMap((g) => {
         const recipeGroupId = createId();
         return g.entries.map((e) => ({ ...e, recipeGroupId }));

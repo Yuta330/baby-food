@@ -115,9 +115,11 @@ export function WeekMenuDialog({
 
   const findRecipe = (key: DishKey) =>
     key.startsWith('recipe:') ? recipeMap.get(key.slice('recipe:'.length)) : undefined;
-  const getRole = (key: DishKey) => getDishRole(key, recipeMap, ingredientMap);
+  const weekEntries = slots.flatMap(getEntries);
+  const getRole = (key: DishKey) => getDishRole(key, recipeMap, ingredientMap, weekEntries);
 
-  const deletedNames = new Map<DishKey, string>(
+  // マスタにない料理(この回だけのメニュー・削除した料理)の名前
+  const unlistedNames = new Map<DishKey, string>(
     slots.flatMap((s) =>
       splitMealEntries(getEntries(s)).groups.map(
         (g) => [`group:${g.recipeGroupId}`, resolveRecipeName(g, recipeMap)] as const,
@@ -126,7 +128,7 @@ export function WeekMenuDialog({
   );
   const getName = (key: DishKey) =>
     findRecipe(key)?.name ??
-    deletedNames.get(key) ??
+    unlistedNames.get(key) ??
     ingredientMap.get(key.slice('food:'.length))?.name ??
     '(削除された食材)';
 
@@ -241,9 +243,16 @@ export function WeekMenuDialog({
     );
     const tabCandidates = candidates.filter(isInTab);
 
+    // この回だけのメニューは、入っていた食事でだけ選び直せるようにする
+    const candidatesOf = (slot: MealSlot) => [
+      ...getDishKeys(getEntries(slot), recipeMap).filter(
+        (key) => key.startsWith('group:') && isInTab(key),
+      ),
+      ...tabCandidates,
+    ];
     const changeCell = (slot: MealSlot) => {
       const keys = menu.get(slot.id) ?? [];
-      const next = cycleDish(keys, tabCandidates, isInTab, tab !== OTHER_ROLE);
+      const next = cycleDish(keys, candidatesOf(slot), isInTab, tab !== OTHER_ROLE);
       setMenu(new Map(menu).set(slot.id, next));
     };
 
@@ -311,7 +320,7 @@ export function WeekMenuDialog({
                         keys.map(getName).join('、') || 'なし'
                       }${status && `(${status})`}`}
                       disabled={
-                        isPast(slot) || (tabCandidates.length === 0 && !keys.some(isInTab))
+                        isPast(slot) || (candidatesOf(slot).length === 0 && !keys.some(isInTab))
                       }
                       onClick={() => changeCell(slot)}
                     >
