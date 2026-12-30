@@ -6,26 +6,23 @@ const MAX_COUNT = 99;
 
 interface Props {
   name: string;
-  detail?: string;
+  details?: string[];
+  countLabel?: string; // 食数の上に添える言葉
   count: number;
   onChange: (count: number) => void;
   clearable?: boolean;
 }
 
 /** 料理1つの食数を増減する行 */
-export function CountRow({ name, detail, count, onChange, clearable }: Props) {
+export function CountRow({ name, details = [], countLabel, count, onChange, clearable }: Props) {
   return (
     <li className={styles.row}>
-      <span className={styles.name}>
-        {name}
-        {detail && <span className={styles.detail}>{detail}</span>}
-      </span>
-      {clearable && (
+      <span className={styles.name}>{name}</span>
+      {clearable && count > 0 && (
         <button
           type="button"
           className={`${ui.button} ${ui.ghost} ${styles.clear}`}
           aria-label={`${name}を0にする`}
-          disabled={count === 0}
           onClick={() => onChange(0)}
         >
           0にする
@@ -41,7 +38,10 @@ export function CountRow({ name, detail, count, onChange, clearable }: Props) {
         >
           <Icon name="minus" />
         </button>
-        <output className={styles.count}>{count}</output>
+        <output className={styles.count}>
+          {countLabel && <span className={styles.countLabel}>{countLabel}</span>}
+          {count}
+        </output>
         <button
           type="button"
           className={ui.iconButton}
@@ -52,6 +52,13 @@ export function CountRow({ name, detail, count, onChange, clearable }: Props) {
           <Icon name="plus" />
         </button>
       </div>
+      {details.length > 0 && (
+        <span className={styles.details}>
+          {details.map((detail) => (
+            <span key={detail}>{detail}</span>
+          ))}
+        </span>
+      )}
     </li>
   );
 }

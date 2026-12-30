@@ -15,7 +15,7 @@ interface Props {
   onAssign: (weekStartDate: string) => void;
 }
 
-/** 作った料理の登録と、まだ割り当てていない食数の確認・修正 */
+/** 作った料理の登録と、手元にある食数・あと献立に入れられる食数の確認と修正 */
 export function CookedPage({ weekStartDate, today, todayWeekStart, onAssign }: Props) {
   const { data, setCookedLeft } = useAppData();
   const [adding, setAdding] = useState(false);
@@ -23,7 +23,10 @@ export function CookedPage({ weekStartDate, today, todayWeekStart, onAssign }: P
   const leftIds = data.recipes.filter((r) => status.get(r.id)?.left).map((r) => r.id);
   // 0にした料理も、画面を移るまでは残して戻せるようにする
   const [touchedIds, setTouchedIds] = useState<ReadonlySet<string>>(new Set());
-  const rows = data.recipes.filter((r) => leftIds.includes(r.id) || touchedIds.has(r.id));
+  const rows = data.recipes.filter((r) => {
+    const s = status.get(r.id);
+    return s && (s.left + s.planned > 0 || touchedIds.has(r.id));
+  });
 
   // 終わった週や、日曜に今週を表示しているときは、次に来る週へ割り当てる
   const assignWeek =
@@ -45,24 +48,27 @@ export function CookedPage({ weekStartDate, today, todayWeekStart, onAssign }: P
 
       {rows.length === 0 ? (
         <p className={`${ui.card} ${ui.empty}`}>
-          {[...status.values()].some((s) => s.isInUse)
-            ? '作った料理は、すべて献立に割り当て済みです。'
-            : '作った料理と食数を登録すると、献立に割り当てられます。'}
+          作った料理と食数を登録すると、献立に割り当てられます。
         </p>
       ) : (
         <>
           <section className={`${ui.card} ${styles.card}`}>
             <p className={styles.hint}>
-              まだ献立に割り当てていない食数です。捨てた分は減らしてください。
+              「あと」は、これから献立に入れられる食数です。捨てた分は減らしてください。冷凍庫の数は、昨日までの献立を食べたとみなした数です。
             </p>
             <ul>
               {rows.map(({ id, name }) => {
-                const { left, cookedOn } = status.get(id)!;
+                const { left, planned, cookedOn } = status.get(id)!;
                 return (
                   <CountRow
                     key={id}
                     name={name}
-                    detail={`${formatMonthDay(cookedOn)}に作成`}
+                    details={[
+                      `冷凍庫に${left + planned}食`,
+                      `献立に${planned}食`,
+                      `${formatMonthDay(cookedOn)}に作成`,
+                    ]}
+                    countLabel="あと"
                     count={left}
                     onChange={(next) => {
                       setTouchedIds(new Set([...touchedIds, id]));

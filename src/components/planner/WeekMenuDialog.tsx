@@ -85,8 +85,9 @@ export function WeekMenuDialog({
   const getEntries = ({ date, mealIndex }: MealSlot) =>
     getMealEntries(data.weekPlans, date, mealIndex);
   const isSkipped = (slot: MealSlot) => skippedIds.has(slot.id);
-  // 終わった日の献立は記録なので、自動では変えない
-  const isOpen = (slot: MealSlot) => slot.date >= today && !isSkipped(slot);
+  // 終わった日の献立は記録なので、この画面では変えない(直すときは1食ずつの入力から)
+  const isPast = (slot: MealSlot) => slot.date < today;
+  const isOpen = (slot: MealSlot) => !isPast(slot) && !isSkipped(slot);
   const mealCount = Math.max(...slots.map((s) => s.mealIndex)) + 1;
   const hasOpenSlot = slots.some(isOpen);
   const hasEntries = slots.some((s) => isOpen(s) && getEntries(s).length > 0);
@@ -143,7 +144,7 @@ export function WeekMenuDialog({
   const cookedLimits = new Map<DishKey, number>(
     data.recipes.flatMap((recipe) => {
       const status = cookedStatus.get(recipe.id);
-      if (!status || (status.left === 0 && !status.isInUse)) return [];
+      if (!status || (status.left === 0 && status.planned === 0)) return [];
       const assigned = slots.filter((s) =>
         getEntries(s).some((e) => e.recipeId === recipe.id && e.cookedId),
       );
@@ -178,6 +179,21 @@ export function WeekMenuDialog({
           .filter((key) => findRecipe(key) && canPlace(key)),
       ),
   );
+
+  // 作った料理のほかに、最初から一覧に出す料理。選び外しで動かないよう、開いたときに決める
+  const [shownKeys, setShownKeys] = useState<ReadonlySet<DishKey>>(picked);
+  const [expandedRoles, setExpandedRoles] = useState<ReadonlySet<RecipeRole>>(new Set());
+  /** 作った料理があるときは、作っていない料理を隠しておく。果物とヨーグルトは作り置きしないので隠さない */
+  const isFolded = (recipe: Recipe, role: RecipeRole) => {
+    const key = recipeKey(recipe.id);
+    return (
+      cookedLimits.size > 0 &&
+      role !== FRUIT_ROLE &&
+      !expandedRoles.has(role) &&
+      !cookedLimits.has(key) &&
+      !shownKeys.has(key)
+    );
+  };
 
   const togglePick = (key: DishKey) =>
     setPicked((prev) => {
@@ -241,7 +257,9 @@ export function WeekMenuDialog({
       <Dialog
         key="table" // 選ぶ画面のスクロール位置を引き継がない
         title="並びを確認"
-        description="種類を選んで食事をタップすると、料理が順に切り替わります。"
+        description={`種類を選んで食事をタップすると、料理が順に切り替わります。${
+          slots.some(isPast) ? '昨日までの献立は変えられません。' : ''
+        }`}
         keepOnBackdrop
         onClose={onClose}
       >
@@ -292,7 +310,9 @@ export function WeekMenuDialog({
                       aria-label={`${formatMonthDay(date)} ${MEAL_LABELS[slot.mealIndex]}: ${
                         keys.map(getName).join('、') || 'なし'
                       }${status && `(${status})`}`}
-                      disabled={tabCandidates.length === 0 && !keys.some(isInTab)}
+                      disabled={
+                        isPast(slot) || (tabCandidates.length === 0 && !keys.some(isInTab))
+                      }
                       onClick={() => changeCell(slot)}
                     >
                       {keys.map((key) => (
@@ -338,7 +358,7 @@ export function WeekMenuDialog({
             onClick={() => {
               updateWeekMenu(
                 weekStartDate,
-                getMenuChanges(slots, menu, getEntries, recipeMap, ingredientMap),
+                getMenuChanges(slots.filter((s) => !isPast(s)), menu, getEntries, recipeMap, ingredientMap),
               );
               toast('1週間の献立を保存しました');
               onClose();
@@ -359,6 +379,7 @@ export function WeekMenuDialog({
         onSave={(name, items, role) => {
           const recipe = { id: createId(), name, items, role };
           addRecipe(recipe);
+          setShownKeys(new Set(shownKeys).add(recipeKey(recipe.id)));
           // 禁止食材を含む料理は登録だけにする
           if (!notesOf(recipe).disabled) togglePick(recipeKey(recipe.id));
           toast(`${name}を登録しました`);
@@ -411,8 +432,8 @@ export function WeekMenuDialog({
     >
       <p className={styles.hint}>
         {hasOpenSlot
-          ? '料理を選ぶと、区分ごとに1食1品ずつ、偏らないように並べます。作った料理は、作った数までにします。昨日までの日には入れません。'
-          : '終わった週なので、自動では並べられません。'}
+          ? '料理を選ぶと、区分ごとに1食1品ずつ、偏らないように並べます。作った料理は、作った数までにします。昨日までの献立は変わりません。'
+          : '用意する食事がないので、自動では並べられません。'}
       </p>
       <div ref={scrollRef} className={styles.scroll}>
         {mealCount < MAX_MEALS_PER_DAY && (
@@ -437,6 +458,7 @@ export function WeekMenuDialog({
                       type="button"
                       aria-label={`${formatMonthDay(date)}(${dayLabel})の${label}は用意しない`}
                       aria-pressed={isSkipped(slot)}
+                      disabled={isPast(slot)}
                       onClick={() => {
                         const next = new Set(skippedIds);
                         if (!next.delete(slot.id)) next.add(slot.id);
@@ -473,6 +495,8 @@ export function WeekMenuDialog({
           if (role === FRUIT_ROLE) {
             list.push(...getFruitYogurtSuggestions(data.ingredients, data.recipes));
           }
+          const visible = list.filter((r) => !isFolded(r, role));
+          const foldedCount = list.length - visible.length;
           const isLacking = role !== OTHER_ROLE && !list.some((r) => picked.has(recipeKey(r.id)));
           return (
             <section key={role} className={styles.section} aria-label={role}>
@@ -483,15 +507,33 @@ export function WeekMenuDialog({
                   <span className={styles.missing}> まだ選んでいません</span>
                 )}
               </h3>
-              {list.length > 0 ? (
-                renderChips(list)
+              {visible.length > 0 ? (
+                renderChips(visible)
               ) : (
-                <p className={styles.none}>登録された料理がありません</p>
+                <p className={styles.none}>
+                  {foldedCount > 0 ? '作った料理がありません' : '登録された料理がありません'}
+                </p>
               )}
-              <button type="button" className={styles.create} onClick={() => openRecipeForm(role)}>
-                <Icon name="plus" size={14} />
-                新しい{role === OTHER_ROLE ? '料理' : role}を登録
-              </button>
+              <div className={styles.actions}>
+                {foldedCount > 0 && (
+                  <button
+                    type="button"
+                    className={styles.create}
+                    aria-label={`ほかの${role === OTHER_ROLE ? '料理' : role}${foldedCount}品から選ぶ`}
+                    onClick={() => setExpandedRoles(new Set(expandedRoles).add(role))}
+                  >
+                    ほかの{foldedCount}品から選ぶ
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.create}
+                  onClick={() => openRecipeForm(role)}
+                >
+                  <Icon name="plus" size={14} />
+                  新しい{role === OTHER_ROLE ? '料理' : role}を登録
+                </button>
+              </div>
             </section>
           );
         })}

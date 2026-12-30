@@ -4,24 +4,19 @@ import { splitMealEntries } from './mealEntries';
 export interface CookedStatus {
   left: number; // まだ割り当てていない食数
   cookedOn: string; // 残っている中で一番古いもの(残っていなければ最後)を作った日
-  isInUse: boolean; // since以降の食事に割り当ててあるか
+  planned: number; // since以降の食事に割り当てた食数。sinceが今日なら、left+plannedが手元にある数になる
 }
 
-/** 作った料理(CookedDish.id)ごとの、割り当て済みの食数と最後の割り当て日 */
-function getAssignments(weekPlans: WeekPlan[]): Map<string, { count: number; lastDate: string }> {
-  const assignments = new Map<string, { count: number; lastDate: string }>();
+/** 作った料理(CookedDish.id)ごとの、割り当てた食事の日付 */
+function getAssignedDates(weekPlans: WeekPlan[]): Map<string, string[]> {
+  const dates = new Map<string, string[]>();
   for (const day of weekPlans.flatMap((week) => week.days)) {
     for (const group of day.meals.flatMap((meal) => splitMealEntries(meal.entries).groups)) {
       const id = group.entries.find((e) => e.cookedId)?.cookedId;
-      if (!id) continue;
-      const { count, lastDate } = assignments.get(id) ?? { count: 0, lastDate: '' };
-      assignments.set(id, {
-        count: count + 1,
-        lastDate: day.date > lastDate ? day.date : lastDate,
-      });
+      if (id) dates.set(id, [...(dates.get(id) ?? []), day.date]);
     }
   }
-  return assignments;
+  return dates;
 }
 
 const sortByDate = (cookedDishes: CookedDish[]) =>
@@ -38,17 +33,17 @@ export function getCookedStatus(
   since: string,
   until?: string,
 ): Map<string, CookedStatus> {
-  const assignments = getAssignments(weekPlans);
+  const assignedDates = getAssignedDates(weekPlans);
   const result = new Map<string, CookedStatus>();
   for (const cooked of sortByDate(cookedDishes)) {
     if (until && cooked.date > until) continue;
-    const assigned = assignments.get(cooked.id);
-    const left = Math.max(0, cooked.count - (assigned?.count ?? 0));
+    const dates = assignedDates.get(cooked.id) ?? [];
+    const left = Math.max(0, cooked.count - dates.length);
     const current = result.get(cooked.recipeId);
     result.set(cooked.recipeId, {
       left: (current?.left ?? 0) + left,
       cookedOn: current && current.left > 0 ? current.cookedOn : cooked.date,
-      isInUse: (current?.isInUse ?? false) || (assigned !== undefined && assigned.lastDate >= since),
+      planned: (current?.planned ?? 0) + dates.filter((date) => date >= since).length,
     });
   }
   return result;
@@ -65,7 +60,7 @@ export function assignCooked(
   weekPlans: WeekPlan[],
 ): PlanEntry[] {
   if (cookedDishes.length === 0) return added;
-  const used = new Map([...getAssignments(weekPlans)].map(([id, { count }]) => [id, count]));
+  const used = new Map([...getAssignedDates(weekPlans)].map(([id, dates]) => [id, dates.length]));
   const cookedIds = new Map<string, string>(); // recipeGroupId → CookedDish.id
   for (const { recipeId, recipeGroupId } of splitMealEntries(added).groups) {
     const cooked = sortByDate(cookedDishes).find(
@@ -85,9 +80,9 @@ export function withCookedLeft(
   recipeId: string,
   left: number,
 ): CookedDish[] {
-  const assignments = getAssignments(weekPlans);
+  const assignedDates = getAssignedDates(weekPlans);
   const targets = sortByDate(cookedDishes.filter((c) => c.recipeId === recipeId));
-  const lefts = targets.map((c) => Math.max(0, c.count - (assignments.get(c.id)?.count ?? 0)));
+  const lefts = targets.map((c) => Math.max(0, c.count - (assignedDates.get(c.id)?.length ?? 0)));
   let diff = left - lefts.reduce((sum, n) => sum + n, 0);
   const counts = new Map(
     targets.map((cooked, i) => {
