@@ -271,9 +271,7 @@ export function WeekMenuDialog({
       <Dialog
         key="table" // 選ぶ画面のスクロール位置を引き継がない
         title="並びを確認"
-        description={`種類を選んで食事をタップすると、料理が順に切り替わります。${
-          slots.some(isPast) ? '昨日までの献立は変えられません。' : ''
-        }`}
+        description="種類を選び、食事をタップして切り替えます。"
         keepOnBackdrop
         onClose={onClose}
       >
@@ -396,7 +394,7 @@ export function WeekMenuDialog({
           setShownKeys(new Set(shownKeys).add(recipeKey(recipe.id)));
           // 禁止食材を含む料理は登録だけにする
           if (!notesOf(recipe).disabled) togglePick(recipeKey(recipe.id));
-          toast(`${name}を登録しました`);
+          toast(`${name}を追加しました`);
           setCreatingRole(null);
         }}
         onCancel={() => setCreatingRole(null)}
@@ -444,9 +442,9 @@ export function WeekMenuDialog({
       keepOnBackdrop
       onClose={onClose}
     >
-      <p className={styles.hint}>
+      <p className={ui.lead}>
         {hasOpenSlot
-          ? '料理を選ぶと、区分ごとに1食1品ずつ、偏らないように並べます。作った料理は、作った数までにします。昨日までの献立は変わりません。'
+          ? '種類ごとに1食1品ずつ、偏らないように並べます。'
           : '用意する食事がないので、自動では並べられません。'}
       </p>
       <div ref={scrollRef} className={styles.scroll}>
@@ -457,7 +455,7 @@ export function WeekMenuDialog({
         )}
         <section className={styles.section}>
           <h3 className={ui.heading}>用意しない食事(保育園の昼など)</h3>
-          <p className={styles.none}>タップして選んだ食事には、自動で料理を入れません。</p>
+          <p className={ui.hint}>選んだ食事には、自動で料理を入れません。</p>
           <div className={styles.skipGrid}>
             {MEAL_LABELS.slice(0, mealCount).map((label, mealIndex) => (
               <Fragment key={label}>
@@ -490,13 +488,13 @@ export function WeekMenuDialog({
         </section>
         {unsorted.length > 0 && (
           <section className={styles.section}>
-            <h3 className={ui.heading}>区分が決まっていない料理</h3>
-            <p className={styles.none}>区分を選ぶと、下の一覧に移ります。</p>
+            <h3 className={ui.heading}>種類が決まっていない料理</h3>
+            <p className={styles.none}>種類を選ぶと、下の一覧に移ります。</p>
             {unsorted.map((recipe) => (
               <div key={recipe.id} className={styles.unsorted}>
                 {recipe.name}
                 <RoleSelect
-                  label={`${recipe.name}の区分`}
+                  label={`${recipe.name}の種類`}
                   value={undefined}
                   onChange={(role) => updateRecipe({ ...recipe, role })}
                 />
@@ -525,7 +523,7 @@ export function WeekMenuDialog({
                 renderChips(visible)
               ) : (
                 <p className={styles.none}>
-                  {foldedCount > 0 ? '作った料理がありません' : '登録された料理がありません'}
+                  {foldedCount > 0 ? '作った料理がありません' : '料理がまだありません'}
                 </p>
               )}
               <div className={styles.actions}>
@@ -545,7 +543,7 @@ export function WeekMenuDialog({
                   onClick={() => openRecipeForm(role)}
                 >
                   <Icon name="plus" size={14} />
-                  新しい{role === OTHER_ROLE ? '料理' : role}を登録
+                  新しい{role === OTHER_ROLE ? '料理' : role}を追加
                 </button>
               </div>
             </section>

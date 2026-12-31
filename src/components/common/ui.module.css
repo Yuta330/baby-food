@@ -133,6 +133,18 @@
   font-weight: 600;
 }
 
+.headingNote {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* 画面やダイアログの冒頭に置く1行の説明 */
+.lead {
+  color: var(--text-muted);
+}
+
 .hint {
   color: var(--text-muted);
   font-size: 12px;
@@ -181,15 +193,6 @@
   composes: badge;
   background: var(--danger-bg);
   color: var(--color-red-text);
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (max-width: 767px) {

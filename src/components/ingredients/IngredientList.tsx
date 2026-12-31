@@ -1,6 +1,6 @@
 import { FOOD_CATEGORIES, FOOD_CATEGORY_NAME, type Ingredient } from '../../types';
 import { hasNoPastRecord } from '../../utils/ingredientHistory';
-import { matchesIngredientFilter, type IngredientFilters } from '../../utils/ingredientFilter';
+import { matchesIngredientFilter, type IngredientFilter } from '../../utils/ingredientFilter';
 import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
 import { CategoryPip } from '../common/CategoryMark';
 import styles from '../common/MasterList.module.css';
@@ -11,7 +11,7 @@ interface Props {
   today: string;
   effectiveDates: Map<string, string>;
   ageMonths: number | null;
-  filters: IngredientFilters;
+  filter: IngredientFilter;
   query: string; // 検索語。見つからないときの説明に使う
   onEdit: (ingredient: Ingredient) => void;
 }
@@ -22,7 +22,7 @@ export function IngredientList({
   today,
   effectiveDates,
   ageMonths,
-  filters,
+  filter,
   query,
   onEdit,
 }: Props) {
@@ -32,7 +32,7 @@ export function IngredientList({
       hasNoRecord: hasNoPastRecord(effectiveDates.get(ingredient.id), today),
       status: getRecommendationStatus(ingredient, ageMonths),
     }))
-    .filter(({ status, hasNoRecord }) => matchesIngredientFilter(status, hasNoRecord, filters));
+    .filter(({ status, hasNoRecord }) => matchesIngredientFilter(status, hasNoRecord, filter));
 
   if (rows.length === 0) {
     return (
@@ -51,9 +51,9 @@ export function IngredientList({
     if (items.length === 0) return null;
     return (
       <section key={category}>
-        <h2 className={styles.heading}>
-          <CategoryPip category={category} label={category} /> {FOOD_CATEGORY_NAME[category]}{' '}
-          <span className={styles.count}>{items.length}品</span>
+        <h2 className={ui.heading}>
+          <CategoryPip category={category} label={category} /> {FOOD_CATEGORY_NAME[category]}
+          <span className={ui.headingNote}>{items.length}品</span>
         </h2>
         <ul className={styles.list}>
           {items.map(({ ingredient, status, hasNoRecord }) => (

@@ -1,7 +1,3 @@
-.hint {
-  color: var(--text-muted);
-}
-
 .scroll {
   height: min(58dvh, 520px);
   margin-top: 12px;

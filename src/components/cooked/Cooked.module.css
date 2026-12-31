@@ -20,6 +20,10 @@
   border-top: 1px solid var(--subtle);
 }
 
+.card .row:first-child {
+  border-top: 0;
+}
+
 .name {
   flex: 1;
   min-width: 0;
@@ -68,12 +72,6 @@
   font-weight: 400;
 }
 
-.hint {
-  padding: 8px 0;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
 .scroll {
   height: min(58dvh, 520px);
   overflow-y: auto;
@@ -81,21 +79,6 @@
 
 .section {
   margin-bottom: 14px;
-}
-
-.heading {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.total {
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 400;
 }
 
 .picked {

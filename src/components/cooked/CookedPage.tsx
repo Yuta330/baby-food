@@ -39,23 +39,22 @@ export function CookedPage({ weekStartDate, today, todayWeekStart, onAssign }: P
         <h1 className={ui.pageTitle}>作った料理</h1>
         <button
           type="button"
-          className={leftIds.length > 0 ? ui.button : ui.primary}
+          className={ui.primary}
+          aria-label="作った料理を追加"
           onClick={() => setAdding(true)}
         >
-          作った料理を登録
+          追加
         </button>
       </div>
 
       {rows.length === 0 ? (
         <p className={`${ui.card} ${ui.empty}`}>
-          作った料理と食数を登録すると、献立に割り当てられます。
+          作った料理と食数を追加すると、献立に割り当てられます。
         </p>
       ) : (
         <>
+          <p className={ui.lead}>献立に入れられる食数です。捨てたら減らします。</p>
           <section className={`${ui.card} ${styles.card}`}>
-            <p className={styles.hint}>
-              「あと」は、これから献立に入れられる食数です。捨てた分は減らしてください。冷凍庫の数は、昨日までの献立を食べたとみなした数です。
-            </p>
             <ul>
               {rows.map(({ id, name }) => {
                 const { left, planned, cookedOn } = status.get(id)!;

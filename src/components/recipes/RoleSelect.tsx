@@ -17,7 +17,7 @@ export function RoleSelect({ label, value, onChange }: Props) {
       onChange={(e) => onChange(e.target.value as RecipeRole)}
     >
       <option value="" disabled>
-        区分を選択
+        種類を選択
       </option>
       {MEAL_ROLES.map((role) => (
         <option key={role}>{role}</option>

@@ -42,7 +42,7 @@ export function SettingsPage({ today }: { today: string }) {
 
         <section className={`${ui.card} ${styles.section}`}>
           <div>
-            <h2 className={styles.title}>1日の食事回数</h2>
+            <h2 className={styles.title}>1日の食事の回数</h2>
             <p className={styles.hint}>開始日以降は、その回数の食事欄が自動で表示されます。</p>
           </div>
           <div className={styles.dates}>
