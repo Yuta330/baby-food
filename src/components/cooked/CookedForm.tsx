@@ -80,7 +80,7 @@ export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
           addRecipe(recipe);
           // 禁止食材を含む料理は登録だけにする
           if (!notesOf(recipe).disabled) select(recipe.id);
-          toast(`${name}を登録しました`);
+          toast(`${name}を追加しました`);
           setCreatingRole(null);
         }}
         onCancel={() => setCreatingRole(null)}
@@ -92,8 +92,8 @@ export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
 
   return (
     <Dialog
-      title="作った料理を登録"
-      description={`料理を選んで食数を入れます。これから1週間の食事は${weekMeals}食です。`}
+      title="作った料理を追加"
+      description={`これから1週間の食事は${weekMeals}食です。`}
       keepOnBackdrop
       onClose={onClose}
     >
@@ -107,9 +107,9 @@ export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
           );
           return (
             <section key={role} className={styles.section} aria-label={role}>
-              <h3 className={styles.heading}>
+              <h3 className={ui.heading}>
                 {role}
-                {total > 0 && <span className={styles.total}>{list.some((r) => status.get(r.id)?.left) ? '残りとあわせて' : '合計'}{total}食</span>}
+                {total > 0 && <span className={ui.headingNote}>{list.some((r) => status.get(r.id)?.left) ? '前の分とあわせて' : '合計'}{total}食</span>}
               </h3>
               <ChoiceChips>
                 {list.map((recipe) => {
@@ -121,7 +121,7 @@ export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
                       label={recipe.name}
                       selected={counts.has(recipe.id)}
                       notes={[
-                        ...(left > 0 ? [{ text: `残り${left}食`, tone: 'info' as const }] : []),
+                        ...(left > 0 ? [{ text: `あと${left}食`, tone: 'info' as const }] : []),
                         ...notes,
                       ]}
                       disabled={disabled}
@@ -144,14 +144,14 @@ export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
               )}
               <button
                 type="button"
-                className={styles.create}
+                className={ui.textButton}
                 onClick={() => {
                   scrollTop.current = scrollRef.current?.scrollTop ?? 0;
                   setCreatingRole(role);
                 }}
               >
                 <Icon name="plus" size={14} />
-                新しい{role === OTHER_ROLE ? '料理' : role}を登録
+                新しい{role === OTHER_ROLE ? '料理' : role}を追加
               </button>
             </section>
           );
@@ -169,11 +169,11 @@ export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
             addCookedDishes(
               added.map(([recipeId, count]) => ({ id: createId(), recipeId, count, date: today })),
             );
-            toast('作った料理を登録しました');
+            toast('作った料理を追加しました');
             onClose();
           }}
         >
-          登録
+          保存
         </button>
       </DialogFooter>
     </Dialog>

@@ -112,7 +112,10 @@
 }
 
 .dish {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
   width: 100%;
   margin-bottom: 4px;
   padding: 7px 8px;
@@ -129,30 +132,10 @@
 }
 
 .dishName {
-  display: block;
+  min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 600;
   line-height: 1.4;
-}
-
-.dishItems {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px 8px;
-  margin-top: 3px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.dishItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.dishItem > :first-child {
-  width: 6px;
-  height: 6px;
 }
 
 .name {
@@ -239,10 +222,6 @@
 
   /* 短い料理は、料理名と食材を1行に収める */
   .dish {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 10px;
     min-height: 44px;
     padding: 6px 10px;
   }
@@ -251,8 +230,4 @@
     font-size: 16px;
   }
 
-  .dishItems {
-    margin-top: 0;
-    font-size: 13px;
   }
-}

@@ -106,7 +106,7 @@ export function RecipeMasterPage({ query, onQueryClear, adding, onAddClose }: Pr
       {deleting && (
         <ConfirmDialog
           title={`「${deleting.name}」を削除しますか?`}
-          description="プランに追加済みの料理は、名前も食材もそのまま残ります。"
+          description="献立に入れた料理は、名前も食材もそのまま残ります。"
           confirmLabel="削除する"
           onConfirm={() => {
             deleteRecipe(deleting.id);

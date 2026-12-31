@@ -37,8 +37,9 @@ export function RecipeList({ recipes, ingredients, usage, role, query, onEdit }:
 
   return groups.map((group) => (
     <section key={group.role}>
-      <h2 className={styles.heading}>
-        {group.role} <span className={styles.count}>{group.recipes.length}品</span>
+      <h2 className={ui.heading}>
+        {group.role}
+        <span className={ui.headingNote}>{group.recipes.length}品</span>
       </h2>
       <ul className={styles.list}>
         {group.recipes.map((recipe) => (
@@ -49,7 +50,7 @@ export function RecipeList({ recipes, ingredients, usage, role, query, onEdit }:
                 <span className={styles.usage}>まだ食べていません</span>
               )}
               <span className={styles.items}>
-                {!getRecipeRole(recipe) && <span className={styles.noRole}>区分が未設定</span>}
+                {!getRecipeRole(recipe) && <span className={styles.noRole}>種類が未設定</span>}
                 {recipe.items.map((item, index) => {
                   const ingredient = ingredientMap.get(item.ingredientId);
                   return (

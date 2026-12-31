@@ -11,7 +11,7 @@ export interface RecipeGroup {
   entries: PlanEntry[];
 }
 
-/** 食材の食品群。食材が削除済みの場合は緑として扱う(週間サマリーと同じ) */
+/** 食材の食品群。食材が削除済みの場合は緑として扱う */
 export function getEntryCategory(
   entry: PlanEntry,
   ingredientMap: Map<string, Ingredient>,
@@ -104,6 +104,31 @@ export function createOneTimeEntries(
   return [
     { id: createId(), ingredientId: '', recipeName: name, recipeRole: role, recipeGroupId },
     ...ingredientIds.map((ingredientId) => ({ id: createId(), ingredientId, recipeGroupId })),
+  ];
+}
+
+/**
+ * 献立に入れた料理の食材を、この食事だけ選び直す。残す食材のエントリには触れず、
+ * 加える食材には、料理や作った料理とのつながりを引き継ぐ。
+ */
+export function setGroupIngredients(
+  group: RecipeGroup,
+  ingredientIds: ReadonlySet<string>,
+): PlanEntry[] {
+  const { recipeId, recipeName, cookedId } = group.entries[0];
+  const current = new Set(group.entries.map((e) => e.ingredientId));
+  return [
+    ...group.entries.filter((e) => !hasIngredient(e) || ingredientIds.has(e.ingredientId)),
+    ...[...ingredientIds]
+      .filter((id) => !current.has(id))
+      .map((ingredientId) => ({
+        id: createId(),
+        ingredientId,
+        recipeId,
+        recipeName,
+        cookedId,
+        recipeGroupId: group.recipeGroupId,
+      })),
   ];
 }
 

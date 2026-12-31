@@ -2,12 +2,6 @@ export type FoodCategory = '赤' | '黄' | '緑';
 
 export const FOOD_CATEGORIES: FoodCategory[] = ['赤', '黄', '緑'];
 
-export const FOOD_CATEGORY_LABEL: Record<FoodCategory, string> = {
-  赤: '赤(たんぱく質・体を作る)',
-  黄: '黄(炭水化物・エネルギー源)',
-  緑: '緑(ビタミン・ミネラル・体を整える)',
-};
-
 export const FOOD_CATEGORY_NAME: Record<FoodCategory, string> = {
   赤: 'たんぱく質',
   黄: '炭水化物',
@@ -26,7 +20,6 @@ export interface Ingredient {
 export interface PlanEntry {
   id: string;
   ingredientId: string; // この回だけのメニューの、名前と区分を持つエントリでは空文字
-  grams?: number; // 量を残したいときだけ入力する(未設定可)
   recipeId?: string; // 由来した料理マスタのid(マスタ削除後も保持。表示解決用)
   recipeName?: string; // 料理マスタの削除時に残す料理名(マスタに料理がある間は未設定)
   recipeRole?: RecipeRole; // この回だけのメニュー(recipeIdなし)の区分
@@ -67,10 +60,6 @@ export interface Meal {
 export const MAX_MEALS_PER_DAY = 3;
 
 export const MEAL_LABELS: string[] = ['1食目', '2食目', '3食目'];
-
-export const GRAM_STEP = 5;
-export const MIN_GRAMS = 0;
-export const MAX_GRAMS = 200;
 
 export interface DayPlan {
   date: string; // 'YYYY-MM-DD'

@@ -1,0 +1,16 @@
+/* 絞り込みで候補が減っても、ダイアログの高さとボタンの位置を変えない */
+.choices {
+  height: min(34dvh, 320px);
+  margin-top: 2px;
+  overflow-y: auto;
+  font-weight: 400;
+}
+
+.selected {
+  min-height: 21px;
+  font-weight: 400;
+}
+
+.selected[data-empty] {
+  color: var(--text-muted);
+}

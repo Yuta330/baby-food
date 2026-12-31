@@ -24,13 +24,6 @@
   line-height: 1.3;
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
 .card {
   min-width: 0;
   background: var(--surface);
@@ -121,6 +114,63 @@
   text-align: left;
 }
 
+/* 枠のない、文字だけのボタン */
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+  text-align: left;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.headingNote {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* 画面やダイアログの冒頭に置く1行の説明 */
+.lead {
+  color: var(--text-muted);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.error.error {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.checkbox input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
 .badge {
   flex: none;
   padding: 1px 7px;
@@ -145,26 +195,17 @@
   color: var(--color-red-text);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @media (max-width: 767px) {
   .page {
     padding: 16px;
   }
 
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .button {
     height: 44px;
+  }
+
+  .checkbox {
+    min-height: 44px;
   }
 
   .iconButton {

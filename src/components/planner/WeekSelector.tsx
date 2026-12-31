@@ -7,9 +7,9 @@ interface Props {
   weekStartDate: string;
   onChange: (weekStartDate: string) => void;
   todayWeekStart: string;
-  onArrange?: () => void;
-  arrangeDisabled?: boolean;
-  hasMenu?: boolean; // その週に献立が入っているか
+  onArrange: () => void;
+  arrangeDisabled: boolean;
+  hasMenu: boolean; // その週に献立が入っているか
 }
 
 export function WeekSelector({
@@ -49,17 +49,15 @@ export function WeekSelector({
           <Icon name="chevronRight" />
         </button>
       </div>
-      {onArrange && (
-        <button
-          type="button"
-          className={`${ui.primary} ${styles.arrange}`}
-          disabled={arrangeDisabled}
-          onClick={onArrange}
-        >
-          <Icon name="calendar" size={15} />
-          {hasMenu ? '1週間の献立を直す' : '1週間の献立を組む'}
-        </button>
-      )}
+      <button
+        type="button"
+        className={`${ui.primary} ${styles.arrange}`}
+        disabled={arrangeDisabled}
+        onClick={onArrange}
+      >
+        <Icon name="calendar" size={15} />
+        {hasMenu ? '1週間の献立を直す' : '1週間の献立を組む'}
+      </button>
     </div>
   );
 }

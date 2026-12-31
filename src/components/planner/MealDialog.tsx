@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Ingredient, PlanEntry, Recipe } from '../../types';
 import { FOOD_CATEGORIES, MEAL_LABELS } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { getCookedStatus } from '../../utils/cooked';
 import { addDays, formatMonthDay, getAgeInMonths, getDayLabel } from '../../utils/date';
 import { createId } from '../../utils/id';
-import { getRecommendationStatus } from '../../utils/ingredientRecommendation';
 import {
   copyMealEntries,
+  createOneTimeEntries,
   createRecipeEntries,
   getPresentCategories,
   getMealEntries,
@@ -26,7 +26,6 @@ import { SearchInput } from '../common/SearchInput';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { Icon } from '../common/Icon';
 import { RecipeForm } from '../recipes/RecipeForm';
-import { OneTimeDishForm } from './OneTimeDishForm';
 import { getRecipeNotes } from './recipeNotes';
 import styles from './MealDialog.module.css';
 import ui from '../common/ui.module.css';
@@ -40,8 +39,11 @@ interface Props {
   today: string;
   mealIndex: number;
   entries: PlanEntry[]; // この食事に今入っている内容
+  startAtFoods?: boolean; // 食材の欄が見える位置で開く
   ingredientMap: Map<string, Ingredient>;
   effectiveDates: Map<string, string>;
+  getIngredientNotes: (ingredient: Ingredient) => ChoiceNote[];
+  isForbidden: (ingredient: Ingredient) => boolean;
   onClose: () => void;
 }
 
@@ -52,23 +54,34 @@ export function MealDialog({
   today,
   mealIndex,
   entries,
+  startAtFoods,
   ingredientMap,
   effectiveDates,
+  getIngredientNotes,
+  isForbidden,
   onClose,
 }: Props) {
   const { data, addEntries, addRecipe, deleteEntry } = useAppData();
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [creatingRecipe, setCreatingRecipe] = useState(false);
-  const [creatingOneTime, setCreatingOneTime] = useState(false);
   // 外した内容。押し間違えて戻したときに、その日だけの変更やグラム数も元どおりにする
   const [removed, setRemoved] = useState<ReadonlyMap<string, PlanEntry[]>>(new Map());
+
+  const choicesRef = useRef<HTMLDivElement>(null);
+  const foodsRef = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (startAtFoods && choicesRef.current && foodsRef.current) {
+      choicesRef.current.scrollTop = foodsRef.current.offsetTop - choicesRef.current.offsetTop;
+    }
+  }, [startAtFoods]);
 
   const ageMonths = getAgeInMonths(data.settings.babyBirthday, date);
   const recipeMap = new Map(data.recipes.map((r) => [r.id, r]));
   const { groups, singles } = splitMealEntries(entries);
   const selectedRecipeIds = new Set(groups.map((g) => g.recipeId));
   const selectedIngredientIds = new Set(singles.map((e) => e.ingredientId));
+  const deletedFoods = singles.filter((e) => !ingredientMap.has(e.ingredientId));
   const categories = getPresentCategories(entries, ingredientMap);
 
   const add = (added: PlanEntry[]) => addEntries(weekStartDate, date, mealIndex, added);
@@ -101,19 +114,6 @@ export function MealDialog({
 
   const notesOf = (recipe: Recipe) =>
     getRecipeNotes(recipe, ingredientMap, effectiveDates, ageMonths, date);
-
-  const getIngredientNotes = (ingredient: Ingredient): ChoiceNote[] => {
-    const notes: ChoiceNote[] = [];
-    const status = getRecommendationStatus(ingredient, ageMonths);
-    if (status === 'forbidden') {
-      notes.push({ text: `禁止 ${ingredient.minAgeMonths}ヶ月から`, tone: 'danger' });
-    } else if (status === 'notYetRecommended') {
-      notes.push({ text: `${ingredient.minAgeMonths}ヶ月から`, tone: 'info' });
-    }
-    const firstDate = effectiveDates.get(ingredient.id);
-    if (!firstDate || firstDate >= date) notes.push({ text: '初', tone: 'first' });
-    return notes;
-  };
 
   const keyword = normalizeText(query);
   // この日の献立は集計に入れない(タップするたびに並び順が変わるのを防ぐ)
@@ -172,37 +172,27 @@ export function MealDialog({
     );
   };
 
-  const isForbidden = (i: Ingredient) => getRecommendationStatus(i, ageMonths) === 'forbidden';
   const dateLabel = `${formatMonthDay(date)}(${getDayLabel(date, weekStartDate)})`;
-  // この回だけのメニュー。外したものも、戻せるように閉じるまで並べておく
+  // この回だけの料理。外したものも、戻せるように閉じるまで並べておく
   const oneTimeGroups = splitMealEntries([
     ...entries,
     ...[...removed.values()].flat().filter((e) => !entries.some((entry) => entry.id === e.id)),
   ]).groups.filter((g) => !g.recipeId);
-
-  if (creatingOneTime) {
-    return (
-      <OneTimeDishForm
-        description={`${dateLabel} ${MEAL_LABELS[mealIndex]}だけに入れます。料理の一覧には残りません。`}
-        ingredients={data.ingredients}
-        defaultName={query.trim()}
-        getNotes={getIngredientNotes}
-        isDisabled={isForbidden}
-        onSave={(added) => {
-          add(added);
-          setQuery('');
-          setCreatingOneTime(false);
-        }}
-        onCancel={() => setCreatingOneTime(false)}
-      />
-    );
-  }
 
   if (creatingRecipe) {
     return (
       <RecipeForm
         ingredients={data.ingredients}
         defaultName={query.trim()}
+        getNotes={getIngredientNotes}
+        oneTime={{
+          isForbidden,
+          onSave: (name, role, ingredientIds) => {
+            add(createOneTimeEntries(name, role, ingredientIds));
+            setQuery('');
+            setCreatingRecipe(false);
+          },
+        }}
         onSave={(name, items, role) => {
           const recipe = { id: createId(), name, items, role };
           addRecipe(recipe);
@@ -253,16 +243,16 @@ export function MealDialog({
         onChange={setQuery}
       />
 
-      <div className={styles.choices}>
+      <div ref={choicesRef} className={styles.choices}>
         {cookedRecipes.length > 0 && (
-          <div className={styles.cooked}>
-            <h3 className={styles.heading}>作った料理</h3>
+          <div className={styles.section}>
+            <h3 className={ui.heading}>作った料理</h3>
             <ChoiceChips>{cookedRecipes.map(renderRecipe)}</ChoiceChips>
           </div>
         )}
         {oneTimeGroups.length > 0 && (
-          <div className={styles.cooked}>
-            <h3 className={styles.heading}>この回だけのメニュー</h3>
+          <div className={styles.section}>
+            <h3 className={ui.heading}>この回だけの料理</h3>
             <ChoiceChips>
               {oneTimeGroups.map((g) => {
                 const current = entries.filter((e) => e.recipeGroupId === g.recipeGroupId);
@@ -278,25 +268,39 @@ export function MealDialog({
             </ChoiceChips>
           </div>
         )}
-        <h3 className={styles.heading}>{cookedRecipes.length > 0 ? 'そのほかの料理' : '料理'}</h3>
+        <h3 className={ui.heading}>{cookedRecipes.length > 0 ? 'そのほかの料理' : '料理'}</h3>
         <ChoiceChips>{visibleRecipes.map(renderRecipe)}</ChoiceChips>
         <div className={styles.actions}>
           {visibleRecipes.length < otherRecipes.length && (
-            <button type="button" className={styles.action} onClick={() => setShowAll(true)}>
+            <button type="button" className={ui.textButton} onClick={() => setShowAll(true)}>
               すべての料理を表示({otherRecipes.length})
             </button>
           )}
-          <button type="button" className={styles.action} onClick={() => setCreatingRecipe(true)}>
+          <button type="button" className={ui.textButton} onClick={() => setCreatingRecipe(true)}>
             <Icon name="plus" size={14} />
-            {keyword ? `「${query.trim()}」を新しい料理として登録` : '新しい料理を登録'}
-          </button>
-          <button type="button" className={styles.action} onClick={() => setCreatingOneTime(true)}>
-            <Icon name="plus" size={14} />
-            {keyword ? `「${query.trim()}」をこの回だけ入れる` : 'この回だけのメニューを入れる'}
+            {keyword ? `「${query.trim()}」を新しく追加` : '新しい料理・市販品を追加'}
           </button>
         </div>
 
-        {ingredients.length > 0 && <h3 className={styles.heading}>食材だけ入れる</h3>}
+        {(ingredients.length > 0 || deletedFoods.length > 0) && (
+          <h3 ref={foodsRef} className={ui.heading}>
+            食材だけ入れる
+          </h3>
+        )}
+        {deletedFoods.length > 0 && (
+          <div className={styles.section}>
+            <ChoiceChips>
+              {deletedFoods.map((e) => (
+                <ChoiceChip
+                  key={e.id}
+                  label="(削除された食材)"
+                  selected
+                  onToggle={() => deleteEntry(weekStartDate, date, mealIndex, e.id)}
+                />
+              ))}
+            </ChoiceChips>
+          </div>
+        )}
         <IngredientChips
           ingredients={ingredients}
           selectedIds={selectedIngredientIds}

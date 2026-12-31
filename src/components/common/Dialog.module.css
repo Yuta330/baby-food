@@ -53,7 +53,13 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 20px;
+  /* 画面が低くても、下のボタンは常に見えるようにする */
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin: 8px -20px -20px;
+  padding: 12px 20px 20px;
+  background: var(--surface);
 }
 
 .footer > [data-align='start'] {
@@ -71,5 +77,16 @@
 
   .body {
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .footer {
+    margin-bottom: calc(-20px - env(safe-area-inset-bottom));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 359px) {
+  .footer button {
+    padding: 0 9px;
   }
 }

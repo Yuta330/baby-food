@@ -1,25 +1,15 @@
 import type { RecommendationStatus } from './ingredientRecommendation';
 
-export type RecommendationFilter = 'all' | RecommendationStatus;
-export type ExperienceFilter = 'all' | 'noRecord' | 'hasRecord';
+export const INGREDIENT_FILTERS = ['すべて', 'まだ', '月齢が早い'] as const;
+export type IngredientFilter = (typeof INGREDIENT_FILTERS)[number];
 
-export interface IngredientFilters {
-  recommendation: RecommendationFilter;
-  experience: ExperienceFilter;
-}
-
-export const DEFAULT_INGREDIENT_FILTERS: IngredientFilters = {
-  recommendation: 'all',
-  experience: 'all',
-};
-
+/** 食材の一覧の絞り込み。「まだ」は食べたことがないもの、「月齢が早い」は非推奨と禁止 */
 export function matchesIngredientFilter(
   status: RecommendationStatus,
   hasNoRecord: boolean,
-  filters: IngredientFilters,
+  filter: IngredientFilter,
 ): boolean {
-  if (filters.recommendation !== 'all' && status !== filters.recommendation) return false;
-  if (filters.experience === 'noRecord' && !hasNoRecord) return false;
-  if (filters.experience === 'hasRecord' && hasNoRecord) return false;
+  if (filter === 'まだ') return hasNoRecord;
+  if (filter === '月齢が早い') return status !== 'recommended';
   return true;
 }

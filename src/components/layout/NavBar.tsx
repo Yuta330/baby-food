@@ -8,7 +8,6 @@ const TABS: { key: Tab; label: string; shortLabel: string; icon: IconName }[] = 
   { key: 'planner', label: '週間プランナー', shortLabel: 'プランナー', icon: 'calendar' },
   { key: 'cooked', label: '作った料理', shortLabel: '作った料理', icon: 'pot' },
   { key: 'master', label: '料理・食材', shortLabel: '料理・食材', icon: 'bowl' },
-  { key: 'summary', label: '週間サマリー', shortLabel: 'サマリー', icon: 'list' },
   { key: 'settings', label: '設定', shortLabel: '設定', icon: 'sliders' },
 ];
 

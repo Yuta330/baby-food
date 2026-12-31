@@ -20,7 +20,6 @@ const ingredientMap = new Map<string, Ingredient>([
 const entry = (id: string, ingredientId: string, recipeGroupId?: string): PlanEntry => ({
   id,
   ingredientId,
-  grams: 10,
   recipeGroupId,
   recipeId: recipeGroupId ? `recipe-of-${recipeGroupId}` : undefined,
 });

@@ -5,12 +5,13 @@ import { createId } from '../../utils/id';
 import { getAgeInMonths, toDateKey } from '../../utils/date';
 import { normalizeText } from '../../utils/recipeInsight';
 import { getEffectiveFirstTriedDateMap, hasNoPastRecord } from '../../utils/ingredientHistory';
-import { DEFAULT_INGREDIENT_FILTERS } from '../../utils/ingredientFilter';
+import { INGREDIENT_FILTERS, type IngredientFilter } from '../../utils/ingredientFilter';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Segmented } from '../common/Segmented';
 import { useToast } from '../common/Toast';
-import { IngredientFilterBar } from './IngredientFilterBar';
 import { IngredientForm } from './IngredientForm';
 import { IngredientList } from './IngredientList';
+import styles from '../common/MasterList.module.css';
 
 function countUsage(ingredientId: string, weekPlans: WeekPlan[]): number {
   let count = 0;
@@ -36,7 +37,7 @@ export function IngredientMasterPage({ query, onQueryClear, adding, onAddClose }
   const [editing, setEditing] = useState<Ingredient | null>(null);
   const [deleting, setDeleting] = useState<Ingredient | null>(null);
   const toast = useToast();
-  const [filters, setFilters] = useState(DEFAULT_INGREDIENT_FILTERS);
+  const [filter, setFilter] = useState<IngredientFilter>('すべて');
   const today = toDateKey(new Date());
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const ageMonths = getAgeInMonths(data.settings.babyBirthday, today);
@@ -55,7 +56,7 @@ export function IngredientMasterPage({ query, onQueryClear, adding, onAddClose }
           onSave={(values) => {
             addIngredient({ id: createId(), ...values });
             toast(`${values.name}を追加しました`);
-            setFilters(DEFAULT_INGREDIENT_FILTERS); // 追加した食材が隠れないようにする
+            setFilter('すべて'); // 追加した食材が隠れないようにする
             onQueryClear();
             onAddClose();
           }}
@@ -81,7 +82,14 @@ export function IngredientMasterPage({ query, onQueryClear, adding, onAddClose }
         />
       )}
 
-      <IngredientFilterBar filters={filters} onChange={setFilters} />
+      <div className={styles.filter}>
+        <Segmented
+          label="食材を絞り込み"
+          options={INGREDIENT_FILTERS}
+          value={filter}
+          onChange={setFilter}
+        />
+      </div>
 
       <IngredientList
         ingredients={found}
@@ -89,7 +97,7 @@ export function IngredientMasterPage({ query, onQueryClear, adding, onAddClose }
         today={today}
         effectiveDates={effectiveDates}
         ageMonths={ageMonths}
-        filters={filters}
+        filter={filter}
         onEdit={setEditing}
       />
 
@@ -98,8 +106,8 @@ export function IngredientMasterPage({ query, onQueryClear, adding, onAddClose }
           title={`「${deleting.name}」を削除しますか?`}
           description={
             deletingUsage > 0
-              ? `${deletingUsage}件のプランで使用中です。プランには「(削除された食材)」として残ります。`
-              : 'この食材はプランで使われていません。'
+              ? `${deletingUsage}件の献立で使用中です。献立には「(削除された食材)」として残ります。`
+              : 'この食材は献立で使われていません。'
           }
           confirmLabel="削除する"
           onConfirm={() => {

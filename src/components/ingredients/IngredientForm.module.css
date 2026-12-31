@@ -15,29 +15,3 @@
 .duplicate button {
   color: var(--text);
 }
-
-.hint {
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.checkboxField {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 32px;
-}
-
-.checkboxField input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--primary);
-}
-
-@media (max-width: 767px) {
-  .checkboxField {
-    min-height: 44px;
-  }
-}
