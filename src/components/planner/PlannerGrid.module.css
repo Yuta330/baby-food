@@ -59,19 +59,6 @@
   line-height: 18px;
 }
 
-.share {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-right: -12px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-}
-
 .meal {
   padding: 10px 4px 8px;
   border-top: 1px solid var(--subtle);

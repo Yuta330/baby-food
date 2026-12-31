@@ -3,6 +3,8 @@ import { FOOD_CATEGORIES } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { getDayLabel, getWeekDates, isDateInWeek, isToday } from '../../utils/date';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
+import { formatWeekMenu } from '../../utils/menuText';
+import { useShareText } from '../common/useShareText';
 import { BackupReminder } from './BackupReminder';
 import { DayCard } from './DayCard';
 import { FirstTimeNote } from './FirstTimeNote';
@@ -26,6 +28,7 @@ export function WeekPlannerPage({
   startArranging = false,
 }: Props) {
   const { data, getWeekPlan } = useAppData();
+  const shareText = useShareText();
   const [pickedDate, setPickedDate] = useState(today);
   const [arranging, setArranging] = useState(startArranging);
   const weekPlan = getWeekPlan(weekStartDate);
@@ -52,6 +55,11 @@ export function WeekPlannerPage({
         onArrange={() => setArranging(true)}
         arrangeDisabled={weekStartDate < todayWeekStart} // 終わった週には変えられる日がない
         hasMenu={hasMenu}
+        onShare={() =>
+          shareText(
+            formatWeekMenu(weekPlan, new Map(data.recipes.map((r) => [r.id, r])), ingredientMap),
+          )
+        }
       />
       <BackupReminder today={today} />
       <FirstTimeNote names={firstNames} />
