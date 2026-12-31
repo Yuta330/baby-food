@@ -2,12 +2,6 @@ export type FoodCategory = '赤' | '黄' | '緑';
 
 export const FOOD_CATEGORIES: FoodCategory[] = ['赤', '黄', '緑'];
 
-export const FOOD_CATEGORY_LABEL: Record<FoodCategory, string> = {
-  赤: '赤(たんぱく質・体を作る)',
-  黄: '黄(炭水化物・エネルギー源)',
-  緑: '緑(ビタミン・ミネラル・体を整える)',
-};
-
 export const FOOD_CATEGORY_NAME: Record<FoodCategory, string> = {
   赤: 'たんぱく質',
   黄: '炭水化物',

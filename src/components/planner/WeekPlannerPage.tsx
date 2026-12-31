@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { FOOD_CATEGORIES } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
 import { getDayLabel, getWeekDates, isDateInWeek, isToday } from '../../utils/date';
 import { getEffectiveFirstTriedDateMap } from '../../utils/ingredientHistory';
-import { summarizeWeek } from '../../utils/summary';
 import { BackupReminder } from './BackupReminder';
 import { DayCard } from './DayCard';
 import { FirstTimeNote } from './FirstTimeNote';
@@ -32,16 +32,12 @@ export function WeekPlannerPage({
   const dates = getWeekDates(weekStartDate);
   const effectiveDates = getEffectiveFirstTriedDateMap(data.ingredients, data.weekPlans);
   const ingredientMap = new Map(data.ingredients.map((i) => [i.id, i]));
-  const hasMenu = weekPlan?.days.some((d) => d.meals.some((m) => m.entries.length > 0));
-  const firstNames = summarizeWeek(
-    weekStartDate,
-    weekPlan,
-    data.ingredients,
-    data.recipes,
-    effectiveDates,
-  )
-    .filter((row) => row.isFirstThisWeek)
-    .map((row) => row.name);
+  const hasMenu = weekPlan?.days.some((d) => d.meals.some((m) => m.entries.length > 0)) ?? false;
+  const firstNames = FOOD_CATEGORIES.flatMap((category) =>
+    data.ingredients.filter(
+      (i) => i.category === category && isDateInWeek(effectiveDates.get(i.id), weekStartDate),
+    ),
+  ).map((i) => i.name);
 
   // スマホ幅で表示する日。別の週に移ったら、今日(なければ月曜日)を選ぶ
   const selectedDate =

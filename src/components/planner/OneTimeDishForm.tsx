@@ -88,7 +88,7 @@ export function OneTimeDishForm({
         <p className={styles.selected}>
           {selected.length > 0
             ? `選択中: ${selected.map((i) => i.name).join('、')}`
-            : '選んだ食材は「はじめて」の表示とサマリーに入ります'}
+            : '選んだ食材は「はじめて」の表示に入ります'}
         </p>
         <DialogFooter>
           <button type="button" className={ui.button} onClick={onCancel}>

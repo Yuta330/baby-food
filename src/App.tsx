@@ -5,11 +5,10 @@ import { NavBar } from './components/layout/NavBar';
 import { WeekPlannerPage } from './components/planner/WeekPlannerPage';
 import { CookedPage } from './components/cooked/CookedPage';
 import { MasterPage } from './components/master/MasterPage';
-import { WeekSummaryPage } from './components/summary/WeekSummaryPage';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { getMonday, toDateKey } from './utils/date';
 
-export type Tab = 'planner' | 'cooked' | 'master' | 'summary' | 'settings';
+export type Tab = 'planner' | 'cooked' | 'master' | 'settings';
 
 function App() {
   const [tab, setTab] = useState<Tab>('planner');
@@ -50,13 +49,6 @@ function App() {
           />
         )}
         {tab === 'master' && <MasterPage />}
-        {tab === 'summary' && (
-          <WeekSummaryPage
-            weekStartDate={weekStartDate}
-            onWeekChange={setWeekStartDate}
-            todayWeekStart={todayWeekStart}
-          />
-        )}
         {tab === 'settings' && <SettingsPage today={today} />}
       </ToastProvider>
     </AppDataProvider>

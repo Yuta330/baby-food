@@ -11,7 +11,7 @@ export interface RecipeGroup {
   entries: PlanEntry[];
 }
 
-/** 食材の食品群。食材が削除済みの場合は緑として扱う(週間サマリーと同じ) */
+/** 食材の食品群。食材が削除済みの場合は緑として扱う */
 export function getEntryCategory(
   entry: PlanEntry,
   ingredientMap: Map<string, Ingredient>,
