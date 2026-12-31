@@ -134,7 +134,7 @@ export function DayCard({
         {menuText && (
           <button
             type="button"
-            className={styles.share}
+            className={ui.shareButton}
             aria-label={`${formatMonthDay(date)}の献立を送る`}
             onClick={() => shareText(menuText)}
           >

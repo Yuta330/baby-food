@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ingredient, PlanEntry, Recipe } from '../../src/types';
-import { formatDayMenu } from '../../src/utils/menuText';
+import { getWeekDates } from '../../src/utils/date';
+import { formatDayMenu, formatWeekMenu } from '../../src/utils/menuText';
 
 const ingredients = new Map<string, Ingredient>([
   ['rice', { id: 'rice', name: '米', category: '黄' }],
@@ -49,5 +50,35 @@ describe('formatDayMenu', () => {
   it('1食も入っていなければ空文字', () => {
     expect(format([], [])).toBe('');
     expect(formatDayMenu(undefined, '月', recipes, ingredients)).toBe('');
+  });
+});
+
+describe('formatWeekMenu', () => {
+  const week = (menus: Record<string, PlanEntry[]>) => ({
+    weekStartDate: '2026-12-28',
+    days: getWeekDates('2026-12-28').map((date) => ({
+      date,
+      meals: [{ id: date, entries: menus[date] ?? [] }],
+    })),
+  });
+
+  it('献立のある日だけを、日付の順に並べる', () => {
+    expect(
+      formatWeekMenu(
+        week({
+          '2026-12-28': [entry('2', 'tomato', 'soup'), entry('1', 'rice', 'gohan')],
+          '2027-01-03': [entry('3', 'rice', 'gohan')],
+        }),
+        recipes,
+        ingredients,
+      ),
+    ).toBe(
+      '12月28日〜1月3日の離乳食\n\n■12月28日(月)\n1食目: 軟飯、トマトスープ\n\n■1月3日(日)\n1食目: 軟飯',
+    );
+  });
+
+  it('1食も入っていなければ空文字', () => {
+    expect(formatWeekMenu(week({}), recipes, ingredients)).toBe('');
+    expect(formatWeekMenu(undefined, recipes, ingredients)).toBe('');
   });
 });

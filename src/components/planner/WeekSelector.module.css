@@ -5,8 +5,16 @@
   gap: 8px;
 }
 
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 29px; /* 共有ボタンの有無で高さを変えない */
+  margin-right: 12px;
+}
+
 .range {
-  margin-right: 8px;
   font-size: 22px;
   font-weight: 600;
   line-height: 1.3;
@@ -22,8 +30,9 @@
 }
 
 @media (max-width: 767px) {
-  .range {
+  .title {
     flex: 1 0 100%;
+    margin-right: 0;
   }
 
   /* 週の切り替えと同じ行の残り幅いっぱいに広げる */

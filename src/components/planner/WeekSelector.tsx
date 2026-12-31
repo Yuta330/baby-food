@@ -10,6 +10,7 @@ interface Props {
   onArrange: () => void;
   arrangeDisabled: boolean;
   hasMenu: boolean; // その週に献立が入っているか
+  onShare: () => void;
 }
 
 export function WeekSelector({
@@ -19,10 +20,23 @@ export function WeekSelector({
   onArrange,
   arrangeDisabled,
   hasMenu,
+  onShare,
 }: Props) {
   return (
     <div className={styles.selector}>
-      <h1 className={styles.range}>{formatWeekRange(weekStartDate)}</h1>
+      <div className={styles.title}>
+        <h1 className={styles.range}>{formatWeekRange(weekStartDate)}</h1>
+        {hasMenu && (
+          <button
+            type="button"
+            className={ui.shareButton}
+            aria-label="1週間の献立を送る"
+            onClick={onShare}
+          >
+            <Icon name="share" />
+          </button>
+        )}
+      </div>
       <div className={styles.nav}>
         <button
           type="button"

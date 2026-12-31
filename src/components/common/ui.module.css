@@ -79,6 +79,21 @@
   padding: 0;
 }
 
+/* 枠のない共有ボタン。押せる範囲は広く取り、アイコンを右端にそろえる */
+.shareButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
 .ghost {
   border-color: transparent;
   background: transparent;
