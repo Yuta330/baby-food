@@ -40,14 +40,7 @@
   overflow-y: auto;
 }
 
-.heading {
-  margin-bottom: 8px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.cooked {
+.section {
   margin-bottom: 16px;
 }
 
@@ -56,18 +49,6 @@
   flex-wrap: wrap;
   gap: 0 16px;
   margin: 4px 0 12px;
-}
-
-.action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-weight: 500;
-  text-align: left;
 }
 
 .balance {

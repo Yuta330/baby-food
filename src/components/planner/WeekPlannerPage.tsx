@@ -84,6 +84,7 @@ export function WeekPlannerPage({
             recipes={data.recipes}
             effectiveDates={effectiveDates}
             mealCountSchedule={data.settings.mealCountSchedule}
+            babyBirthday={data.settings.babyBirthday}
           />
         ))}
       </div>

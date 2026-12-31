@@ -16,7 +16,7 @@ function weekPlanWithEntry(weekStartDate: string, date: string, ingredientId: st
     days: [
       {
         date,
-        meals: [{ id: 'm1', entries: [{ id: 'e1', ingredientId, grams: 10 }] }],
+        meals: [{ id: 'm1', entries: [{ id: 'e1', ingredientId }] }],
       },
     ],
   };

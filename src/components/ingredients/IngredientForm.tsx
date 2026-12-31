@@ -89,7 +89,7 @@ export function IngredientForm({
             onChange={setCategory}
           />
         </div>
-        <label className={styles.checkboxField}>
+        <label className={ui.checkbox}>
           <input
             type="checkbox"
             checked={tried || eatenInPlan}
@@ -98,7 +98,7 @@ export function IngredientForm({
           />
           <span>
             食べたことがある
-            {eatenInPlan && <span className={styles.hint}>(献立に記録があります)</span>}
+            {eatenInPlan && <span className={ui.hint}>(献立に記録があります)</span>}
           </span>
         </label>
         <label className={ui.field}>
@@ -116,10 +116,10 @@ export function IngredientForm({
             }}
           />
           {!minAgeMonths && (
-            <span className={styles.hint}>空欄だと、月齢が早くても注意が出ません。</span>
+            <span className={ui.hint}>空欄だと、月齢が早くても注意が出ません。</span>
           )}
         </label>
-        <label className={styles.checkboxField}>
+        <label className={ui.checkbox}>
           <input
             type="checkbox"
             checked={prohibited}

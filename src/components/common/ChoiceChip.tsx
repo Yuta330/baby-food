@@ -46,7 +46,7 @@ export function ChoiceChips({ children }: { children: ReactNode }) {
 
 interface IngredientChipsProps {
   ingredients: Ingredient[];
-  selectedIds: Set<string>;
+  selectedIds: ReadonlySet<string>;
   getNotes?: (ingredient: Ingredient) => ChoiceNote[];
   isDisabled?: (ingredient: Ingredient) => boolean;
   onToggle: (ingredient: Ingredient) => void;

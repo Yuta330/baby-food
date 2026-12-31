@@ -25,9 +25,7 @@ export type Action =
   | { type: 'ADD_INGREDIENT'; ingredient: Ingredient }
   | { type: 'UPDATE_INGREDIENT'; ingredient: Ingredient }
   | { type: 'DELETE_INGREDIENT'; id: string }
-  | { type: 'ADD_ENTRY'; weekStartDate: string; date: string; mealIndex: number; entry: PlanEntry }
   | { type: 'ADD_ENTRIES'; weekStartDate: string; date: string; mealIndex: number; entries: PlanEntry[] }
-  | { type: 'UPDATE_ENTRY'; weekStartDate: string; date: string; mealIndex: number; entry: PlanEntry }
   | { type: 'DELETE_ENTRY'; weekStartDate: string; date: string; mealIndex: number; entryId: string }
   | { type: 'UPDATE_WEEK_MENU'; weekStartDate: string; changes: MealChange[] }
   | { type: 'SET_BABY_BIRTHDAY'; babyBirthday: string | undefined }
@@ -38,20 +36,12 @@ export type Action =
   | { type: 'ADD_COOKED_DISHES'; cookedDishes: CookedDish[] }
   | { type: 'SET_COOKED_LEFT'; recipeId: string; left: number }
   | {
-      type: 'GROUP_ENTRIES_AS_RECIPE';
-      weekStartDate: string;
-      date: string;
-      mealIndex: number;
-      entryIds: string[];
-      recipe: Recipe;
-      recipeGroupId: string;
-    }
-  | {
-      type: 'DELETE_RECIPE_GROUP';
+      type: 'UPDATE_RECIPE_GROUP';
       weekStartDate: string;
       date: string;
       mealIndex: number;
       recipeGroupId: string;
+      entries: PlanEntry[]; // 空なら料理ごと外す
     }
   | { type: 'MARK_BACKUP_SAVED'; date: string }
   | { type: 'SNOOZE_BACKUP'; until: string }
@@ -132,18 +122,6 @@ export function appDataReducer(state: AppData, action: Action): AppData {
         ...state,
         ingredients: state.ingredients.filter((i) => i.id !== action.id),
       };
-    case 'ADD_ENTRY':
-      return {
-        ...state,
-        weekPlans: withWeekPlan(state.weekPlans, action.weekStartDate, (weekPlan) =>
-          updateDay(weekPlan, action.date, (day) =>
-            updateMealAt(day, action.mealIndex, (meal) => ({
-              ...meal,
-              entries: [...meal.entries, action.entry],
-            })),
-          ),
-        ),
-      };
     case 'ADD_ENTRIES':
       return {
         ...state,
@@ -155,18 +133,6 @@ export function appDataReducer(state: AppData, action: Action): AppData {
                 ...meal.entries,
                 ...assignCooked(action.entries, action.date, state.cookedDishes, state.weekPlans),
               ],
-            })),
-          ),
-        ),
-      };
-    case 'UPDATE_ENTRY':
-      return {
-        ...state,
-        weekPlans: withWeekPlan(state.weekPlans, action.weekStartDate, (weekPlan) =>
-          updateDay(weekPlan, action.date, (day) =>
-            updateMealAt(day, action.mealIndex, (meal) => ({
-              ...meal,
-              entries: meal.entries.map((e) => (e.id === action.entry.id ? action.entry : e)),
             })),
           ),
         ),
@@ -250,35 +216,17 @@ export function appDataReducer(state: AppData, action: Action): AppData {
           action.left,
         ),
       };
-    case 'GROUP_ENTRIES_AS_RECIPE':
-      return {
-        ...state,
-        recipes: [...state.recipes, action.recipe],
-        weekPlans: withWeekPlan(state.weekPlans, action.weekStartDate, (weekPlan) =>
-          updateDay(weekPlan, action.date, (day) =>
-            updateMealAt(day, action.mealIndex, (meal) => ({
-              ...meal,
-              entries: meal.entries.map((e) =>
-                action.entryIds.includes(e.id)
-                  ? {
-                      ...e,
-                      recipeId: action.recipe.id,
-                      recipeGroupId: action.recipeGroupId,
-                    }
-                  : e,
-              ),
-            })),
-          ),
-        ),
-      };
-    case 'DELETE_RECIPE_GROUP':
+    case 'UPDATE_RECIPE_GROUP':
       return {
         ...state,
         weekPlans: withWeekPlan(state.weekPlans, action.weekStartDate, (weekPlan) =>
           updateDay(weekPlan, action.date, (day) =>
             updateMealAt(day, action.mealIndex, (meal) => ({
               ...meal,
-              entries: meal.entries.filter((e) => e.recipeGroupId !== action.recipeGroupId),
+              entries: [
+                ...meal.entries.filter((e) => e.recipeGroupId !== action.recipeGroupId),
+                ...action.entries,
+              ],
             })),
           ),
         ),
@@ -444,9 +392,7 @@ interface AppDataContextValue {
   addIngredient: (ingredient: Ingredient) => void;
   updateIngredient: (ingredient: Ingredient) => void;
   deleteIngredient: (id: string) => void;
-  addEntry: (weekStartDate: string, date: string, mealIndex: number, entry: PlanEntry) => void;
   addEntries: (weekStartDate: string, date: string, mealIndex: number, entries: PlanEntry[]) => void;
-  updateEntry: (weekStartDate: string, date: string, mealIndex: number, entry: PlanEntry) => void;
   deleteEntry: (weekStartDate: string, date: string, mealIndex: number, entryId: string) => void;
   updateWeekMenu: (weekStartDate: string, changes: MealChange[]) => void;
   setBabyBirthday: (babyBirthday: string | undefined) => void;
@@ -456,18 +402,12 @@ interface AppDataContextValue {
   deleteRecipe: (id: string) => void;
   addCookedDishes: (cookedDishes: CookedDish[]) => void;
   setCookedLeft: (recipeId: string, left: number) => void;
-  groupEntriesAsRecipe: (
-    weekStartDate: string,
-    date: string,
-    mealIndex: number,
-    entryIds: string[],
-    recipe: Recipe,
-  ) => void;
-  deleteRecipeGroup: (
+  updateRecipeGroup: (
     weekStartDate: string,
     date: string,
     mealIndex: number,
     recipeGroupId: string,
+    entries: PlanEntry[],
   ) => void;
   markBackupSaved: (date: string) => void;
   snoozeBackup: (until: string) => void;
@@ -489,12 +429,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     addIngredient: (ingredient) => dispatch({ type: 'ADD_INGREDIENT', ingredient }),
     updateIngredient: (ingredient) => dispatch({ type: 'UPDATE_INGREDIENT', ingredient }),
     deleteIngredient: (id) => dispatch({ type: 'DELETE_INGREDIENT', id }),
-    addEntry: (weekStartDate, date, mealIndex, entry) =>
-      dispatch({ type: 'ADD_ENTRY', weekStartDate, date, mealIndex, entry }),
     addEntries: (weekStartDate, date, mealIndex, entries) =>
       dispatch({ type: 'ADD_ENTRIES', weekStartDate, date, mealIndex, entries }),
-    updateEntry: (weekStartDate, date, mealIndex, entry) =>
-      dispatch({ type: 'UPDATE_ENTRY', weekStartDate, date, mealIndex, entry }),
     deleteEntry: (weekStartDate, date, mealIndex, entryId) =>
       dispatch({ type: 'DELETE_ENTRY', weekStartDate, date, mealIndex, entryId }),
     updateWeekMenu: (weekStartDate, changes) =>
@@ -506,18 +442,15 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     deleteRecipe: (id) => dispatch({ type: 'DELETE_RECIPE', id }),
     addCookedDishes: (cookedDishes) => dispatch({ type: 'ADD_COOKED_DISHES', cookedDishes }),
     setCookedLeft: (recipeId, left) => dispatch({ type: 'SET_COOKED_LEFT', recipeId, left }),
-    groupEntriesAsRecipe: (weekStartDate, date, mealIndex, entryIds, recipe) =>
+    updateRecipeGroup: (weekStartDate, date, mealIndex, recipeGroupId, entries) =>
       dispatch({
-        type: 'GROUP_ENTRIES_AS_RECIPE',
+        type: 'UPDATE_RECIPE_GROUP',
         weekStartDate,
         date,
         mealIndex,
-        entryIds,
-        recipe,
-        recipeGroupId: createId(),
+        recipeGroupId,
+        entries,
       }),
-    deleteRecipeGroup: (weekStartDate, date, mealIndex, recipeGroupId) =>
-      dispatch({ type: 'DELETE_RECIPE_GROUP', weekStartDate, date, mealIndex, recipeGroupId }),
     markBackupSaved: (date) => dispatch({ type: 'MARK_BACKUP_SAVED', date }),
     snoozeBackup: (until) => dispatch({ type: 'SNOOZE_BACKUP', until }),
     replaceAllData: (data) => dispatch({ type: 'REPLACE_ALL', data }),

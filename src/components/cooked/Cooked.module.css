@@ -102,18 +102,6 @@
   margin-top: 8px;
 }
 
-.create {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
 @media (max-width: 767px) {
   /* 読み込み順によらずui.module.cssの.pageより優先させる */
   .page.page {

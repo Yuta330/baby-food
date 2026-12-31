@@ -114,6 +114,51 @@
   text-align: left;
 }
 
+/* 枠のない、文字だけのボタン */
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+  text-align: left;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.error.error {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.checkbox input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
 .badge {
   flex: none;
   padding: 1px 7px;
@@ -154,6 +199,10 @@
 
   .button {
     height: 44px;
+  }
+
+  .checkbox {
+    min-height: 44px;
   }
 
   .iconButton {

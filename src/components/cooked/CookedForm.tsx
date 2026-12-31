@@ -144,7 +144,7 @@ export function CookedForm({ today, status, effectiveDates, onClose }: Props) {
               )}
               <button
                 type="button"
-                className={styles.create}
+                className={ui.textButton}
                 onClick={() => {
                   scrollTop.current = scrollRef.current?.scrollTop ?? 0;
                   setCreatingRole(role);

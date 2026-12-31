@@ -107,6 +107,31 @@ export function createOneTimeEntries(
   ];
 }
 
+/**
+ * 献立に入れた料理の食材を、この食事だけ選び直す。残す食材のエントリには触れず、
+ * 加える食材には、料理や作った料理とのつながりを引き継ぐ。
+ */
+export function setGroupIngredients(
+  group: RecipeGroup,
+  ingredientIds: ReadonlySet<string>,
+): PlanEntry[] {
+  const { recipeId, recipeName, cookedId } = group.entries[0];
+  const current = new Set(group.entries.map((e) => e.ingredientId));
+  return [
+    ...group.entries.filter((e) => !hasIngredient(e) || ingredientIds.has(e.ingredientId)),
+    ...[...ingredientIds]
+      .filter((id) => !current.has(id))
+      .map((ingredientId) => ({
+        id: createId(),
+        ingredientId,
+        recipeId,
+        recipeName,
+        cookedId,
+        recipeGroupId: group.recipeGroupId,
+      })),
+  ];
+}
+
 /** 指定した日・食事の中身。まだ作られていない日は空 */
 export function getMealEntries(
   weekPlans: WeekPlan[],

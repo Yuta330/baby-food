@@ -338,7 +338,7 @@ export function WeekMenuDialog({
                         </span>
                       ))}
                       {status && (
-                        <span className={missing.length > 0 ? styles.missing : styles.none}>
+                        <span className={missing.length > 0 ? ui.error : styles.none}>
                           {status}
                         </span>
                       )}
@@ -348,7 +348,7 @@ export function WeekMenuDialog({
             </div>
           ))}
         </div>
-        <p className={lackingCount > 0 ? styles.missing : styles.none} role="status">
+        <p className={lackingCount > 0 ? ui.error : styles.none} role="status">
           {lackingCount > 0
             ? `足りない食事が${lackingCount}食あります(保存はできます)`
             : '今日以降の食事は、すべてそろっています'}
@@ -456,7 +456,7 @@ export function WeekMenuDialog({
           </p>
         )}
         <section className={styles.section}>
-          <h3 className={styles.heading}>用意しない食事(保育園の昼など)</h3>
+          <h3 className={ui.heading}>用意しない食事(保育園の昼など)</h3>
           <p className={styles.none}>タップして選んだ食事には、自動で料理を入れません。</p>
           <div className={styles.skipGrid}>
             {MEAL_LABELS.slice(0, mealCount).map((label, mealIndex) => (
@@ -490,7 +490,7 @@ export function WeekMenuDialog({
         </section>
         {unsorted.length > 0 && (
           <section className={styles.section}>
-            <h3 className={styles.heading}>区分が決まっていない料理</h3>
+            <h3 className={ui.heading}>区分が決まっていない料理</h3>
             <p className={styles.none}>区分を選ぶと、下の一覧に移ります。</p>
             {unsorted.map((recipe) => (
               <div key={recipe.id} className={styles.unsorted}>
@@ -514,11 +514,11 @@ export function WeekMenuDialog({
           const isLacking = role !== OTHER_ROLE && !list.some((r) => picked.has(recipeKey(r.id)));
           return (
             <section key={role} className={styles.section} aria-label={role}>
-              <h3 className={styles.heading}>
+              <h3 className={ui.heading}>
                 {role}
                 {role === OTHER_ROLE && '(次の画面で入れる食事を選びます)'}
                 {isLacking && picked.size > 0 && (
-                  <span className={styles.missing}> まだ選んでいません</span>
+                  <span className={ui.error}> まだ選んでいません</span>
                 )}
               </h3>
               {visible.length > 0 ? (
@@ -532,7 +532,7 @@ export function WeekMenuDialog({
                 {foldedCount > 0 && (
                   <button
                     type="button"
-                    className={styles.create}
+                    className={ui.textButton}
                     aria-label={`ほかの${role === OTHER_ROLE ? '料理' : role}${foldedCount}品から選ぶ`}
                     onClick={() => setExpandedRoles(new Set(expandedRoles).add(role))}
                   >
@@ -541,7 +541,7 @@ export function WeekMenuDialog({
                 )}
                 <button
                   type="button"
-                  className={styles.create}
+                  className={ui.textButton}
                   onClick={() => openRecipeForm(role)}
                 >
                   <Icon name="plus" size={14} />
@@ -552,7 +552,7 @@ export function WeekMenuDialog({
           );
         })}
         {hasEntries && (
-          <label className={styles.reset}>
+          <label className={ui.checkbox}>
             <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
             今日以降に入っている献立を消して、最初から組み直す
           </label>

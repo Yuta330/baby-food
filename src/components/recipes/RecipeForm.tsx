@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { Ingredient, Recipe, RecipeItem, RecipeRole } from '../../types';
 import { useAppData } from '../../context/AppDataContext';
-import { findIngredientByName, normalizeText } from '../../utils/recipeInsight';
+import { findIngredientByName } from '../../utils/recipeInsight';
 import { createId } from '../../utils/id';
 import { getRecipeRole } from '../../utils/weekMenu';
-import { IngredientChips } from '../common/ChoiceChip';
+import type { ChoiceNote } from '../common/ChoiceChip';
 import { Dialog, DialogFooter } from '../common/Dialog';
 import { Icon } from '../common/Icon';
-import { SearchInput } from '../common/SearchInput';
+import { IngredientPicker } from '../common/IngredientPicker';
 import { IngredientForm } from '../ingredients/IngredientForm';
 import { RoleSelect } from './RoleSelect';
 import styles from './RecipeForm.module.css';
@@ -17,8 +17,14 @@ interface Props {
   ingredients: Ingredient[];
   initial?: Recipe; // 指定時は編集
   defaultName?: string; // 追加時の料理名の初期値
-  defaultRole?: RecipeRole; // 追加時の区分の初期値
+  defaultRole?: RecipeRole; // 追加時の種類の初期値
+  getNotes?: (ingredient: Ingredient) => ChoiceNote[];
   onSave: (name: string, items: RecipeItem[], role?: RecipeRole) => void;
+  /** 指定時は、市販品など、料理の一覧に残さずこの回だけ入れる料理も受け付ける */
+  oneTime?: {
+    isForbidden: (ingredient: Ingredient) => boolean;
+    onSave: (name: string, role: RecipeRole, ingredientIds: string[]) => void;
+  };
   onCancel: () => void;
   onDelete?: () => void; // 指定時は削除ボタンを出す
 }
@@ -28,47 +34,41 @@ export function RecipeForm({
   initial,
   defaultName = '',
   defaultRole,
+  getNotes,
   onSave,
+  oneTime,
   onCancel,
   onDelete,
 }: Props) {
   const { addIngredient } = useAppData();
   const [name, setName] = useState(initial?.name ?? defaultName);
-  const [selectedIds, setSelectedIds] = useState(
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
     () => new Set(initial?.items.map((item) => item.ingredientId)),
   );
   const [pickedRole, setPickedRole] = useState(initial?.role ?? defaultRole);
   const role = pickedRole ?? getRecipeRole({ name });
-  const [query, setQuery] = useState('');
-  const [creating, setCreating] = useState(false); // 新しい食材の登録中
+  const [keep, setKeep] = useState(true); // 料理の一覧に残すか
+  const [creatingName, setCreatingName] = useState<string>(); // 登録中の新しい食材の名前
   const [hasCreated, setHasCreated] = useState(false); // 一度でも食材の登録画面を開いたか
 
   // 削除済みの食材は選択肢に出ず外せないため、保存時に取り除く
   const selected = [...selectedIds].flatMap((id) => ingredients.find((i) => i.id === id) ?? []);
-  const isValid = name.trim().length > 0 && selected.length > 0;
-  const keyword = normalizeText(query);
-  const matched = ingredients.filter((i) => normalizeText(i.name).includes(keyword));
-
-  const toggle = ({ id }: Ingredient) =>
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const forbidden = keep ? [] : selected.filter((i) => oneTime?.isForbidden(i));
+  // この回だけの料理は食材がわからなくてもよい。代わりに、献立の組み立てに使う種類を必ず選ぶ
+  const isValid =
+    name.trim().length > 0 &&
+    (keep ? selected.length > 0 : role !== undefined && forbidden.length === 0);
 
   const closeIngredientForm = (selectId?: string) => {
-    if (selectId) {
-      setSelectedIds((prev) => new Set(prev).add(selectId));
-      setQuery('');
-    }
-    setCreating(false);
+    if (selectId) setSelectedIds((prev) => new Set(prev).add(selectId));
+    setCreatingName(undefined);
   };
 
-  if (creating) {
+  if (creatingName !== undefined) {
     return (
       <IngredientForm
         ingredients={ingredients}
-        defaultName={query.trim()}
+        defaultName={creatingName}
         onSave={(values) => {
           // 料理の保存を待たずに登録する。料理と同時だと、呼び出し元がまだ新しい食材を知らず、
           // 献立から抜けたり禁止食材の判定から漏れたりする
@@ -88,7 +88,10 @@ export function RecipeForm({
         className={styles.form}
         onSubmit={(e) => {
           e.preventDefault();
-          if (isValid) onSave(name.trim(), selected.map((i) => ({ ingredientId: i.id })), role);
+          if (!isValid) return;
+          const ids = selected.map((i) => i.id);
+          if (keep) onSave(name.trim(), ids.map((ingredientId) => ({ ingredientId })), role);
+          else if (role) oneTime?.onSave(name.trim(), role, ids);
         }}
       >
         <label className={ui.field}>
@@ -103,40 +106,52 @@ export function RecipeForm({
           />
         </label>
 
+        {oneTime && (
+          <label className={ui.checkbox}>
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+            <span>
+              料理の一覧に残す
+              <span className={ui.hint}>(市販品など、この回だけなら外す)</span>
+            </span>
+          </label>
+        )}
+
         <label className={ui.field}>
-          区分
+          種類
           <RoleSelect value={role} onChange={setPickedRole} />
         </label>
 
         <div className={ui.field}>
-          使う食材
-          <SearchInput
-            label="食材を検索"
-            placeholder="食材名で絞り込み・新規登録"
-            value={query}
-            onChange={setQuery}
+          使う食材{!keep && '(わからなければ空欄)'}
+          <IngredientPicker
+            ingredients={ingredients}
+            selectedIds={selectedIds}
+            onChange={setSelectedIds}
+            getNotes={getNotes}
+            placeholder="食材名で絞り込み・新規追加"
+            message={keep ? '食材をタップして選んでください' : '選ぶと「はじめて」の表示に入ります'}
+            error={
+              forbidden.length > 0
+                ? `月齢が早い食材は入れられません: ${forbidden.map((i) => i.name).join('、')}`
+                : undefined
+            }
+            renderFooter={(query) =>
+              query &&
+              !findIngredientByName(ingredients, query) && (
+                <button
+                  type="button"
+                  className={ui.textButton}
+                  onClick={() => {
+                    setHasCreated(true);
+                    setCreatingName(query);
+                  }}
+                >
+                  <Icon name="plus" size={14} />「{query}」を新しい食材として追加
+                </button>
+              )
+            }
           />
-          <div className={styles.choices}>
-            <IngredientChips ingredients={matched} selectedIds={selectedIds} onToggle={toggle} />
-            {keyword && !findIngredientByName(ingredients, query) && (
-              <button
-                type="button"
-                className={styles.create}
-                onClick={() => {
-                  setHasCreated(true);
-                  setCreating(true);
-                }}
-              >
-                <Icon name="plus" size={14} />「{query.trim()}」を新しい食材として登録
-              </button>
-            )}
-          </div>
         </div>
-        <p className={styles.selected}>
-          {selected.length > 0
-            ? `選択中: ${selected.map((i) => i.name).join('、')}`
-            : '食材をタップして選んでください'}
-        </p>
 
         <DialogFooter>
           {onDelete && (

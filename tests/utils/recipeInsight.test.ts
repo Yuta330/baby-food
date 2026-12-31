@@ -26,7 +26,6 @@ const dish = (recipeId: string, recipeGroupId: string): PlanEntry[] =>
   ['rice', 'egg'].map((ingredientId) => ({
     id: `${recipeGroupId}-${ingredientId}`,
     ingredientId,
-    grams: 10,
     recipeId,
     recipeGroupId,
   }));

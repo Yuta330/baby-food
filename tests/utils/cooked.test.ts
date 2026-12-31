@@ -38,7 +38,8 @@ describe('作った料理の割り当て', () => {
     const added = add(state(cooked('c', 3)), WEEK, dish('g1'));
     expect(status(added)).toEqual({ left: 2, cookedOn: SUNDAY, planned: 1 });
     const removed = appDataReducer(added, {
-      type: 'DELETE_RECIPE_GROUP',
+      type: 'UPDATE_RECIPE_GROUP',
+      entries: [],
       weekStartDate: WEEK,
       date: WEEK,
       mealIndex: 0,
