@@ -8,6 +8,9 @@
 
 .selected {
   min-height: 21px;
-  color: var(--text-muted);
   font-weight: 400;
+}
+
+.selected[data-empty] {
+  color: var(--text-muted);
 }

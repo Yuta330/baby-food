@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import type { Ingredient, MealCountSchedule, PlanEntry, Recipe, WeekPlan } from '../../types';
 import { FOOD_CATEGORIES, MAX_MEALS_PER_DAY, MEAL_LABELS } from '../../types';
 import { formatMonthDay, getAgeInMonths, getDayLabel, isDateInWeek, isToday } from '../../utils/date';
@@ -97,17 +97,7 @@ export function DayCard({
           }
         >
           <span className={styles.dishName}>{name}</span>
-          <span className={styles.dishItems}>
-            {sortByCategory(group.entries, ingredientMap).map((entry) => (
-              <Fragment key={entry.id}>
-                <span className={styles.dishItem}>
-                  <CategoryDot category={getEntryCategory(entry, ingredientMap)} />
-                  <span>{getEntryName(entry)}</span>
-                  {isFirstThisWeek(entry) && firstMark}
-                </span>{' '}
-              </Fragment>
-            ))}
-          </span>
+          {group.entries.some(isFirstThisWeek) && firstMark}
         </button>
       </li>
     );

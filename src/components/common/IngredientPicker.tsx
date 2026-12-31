@@ -51,7 +51,11 @@ export function IngredientPicker({
         />
         {renderFooter?.(query.trim())}
       </div>
-      <p className={`${styles.selected} ${error ? ui.error : ''}`} role={error ? 'alert' : undefined}>
+      <p
+        className={`${styles.selected} ${error ? ui.error : ''}`}
+        data-empty={selected.length === 0 || undefined}
+        role={error ? 'alert' : undefined}
+      >
         {error ??
           (selected.length > 0 ? `選択中: ${selected.map((i) => i.name).join('、')}` : message)}
       </p>
